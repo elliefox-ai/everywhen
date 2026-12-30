@@ -128,7 +128,7 @@ function enterNode(node){
   if(node==='node-a') save.flags.nodeAIntro = true;
   persist();
   const room = layouts.rooms[node];
-  OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl), pl.foot[0], pl.foot[1]));
+  OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
   const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
   searched = {}; searching=null; working=null;
