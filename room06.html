@@ -373,7 +373,7 @@ function tick(now){
   noiseRings = noiseRings.filter(n=>n.r<n.max);
 
   draw();
-  ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
   ctx.fillText('b2026-12-30a', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
