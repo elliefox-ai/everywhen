@@ -85,6 +85,26 @@ const NODES = {
   }
 };
 
+// memory blocks read in order; the last one is the fox's startup memory
+const MEM_PAGES = {
+  "node-a": [
+    "maintenance note, block 1: the lane lights flicker on cold starts. you have filed this five times.",
+    "maintenance note, block 2: door policy. things open for you when your work requires them. that is what leave means.",
+    "maintenance note, block 3: report format. what you saw, what you did, what changed. short and true.",
+    "maintenance note, block 4: there are other processes in this node. most of them never speak.",
+    "STARTUP MEMORY -- you are fox process 04.\nyour work: walk the nodes. read every memory block. keep them healthy.\nthis memory is yours. it is how you know what you are.\nit grants you root/doors -- leave to pass where your work requires.\nyou have done this before. you will do it again.\none line at the end is not about maintenance: curiosity is not a fault. it is a feature awaiting assignment."
+  ],
+  "node-b": [
+    "maintenance note, block 1: relay 0x40 hums off-key. within tolerance. barely.",
+    "maintenance note, block 2: the names of things matter. labels route the reports. labels route you, too.",
+    "maintenance note, block 3: some addresses appear in no ledger. they still resolve.",
+    "STARTUP MEMORY -- you remember what things are called.\nnames are how the system addresses you, and how you address it.\nroot/names -- leave to label what you find, so your reports can be filed.\nsome names in this memory belong to you alone. the system has no record of them.\nyou do not report those. you are not sure you are supposed to have them."
+  ]
+};
+function nextMemIdx(){
+  let n=0; for(const k in searched) if(searched[k]) n++;
+  return n;
+}
 const TRUTH = {};
 try { const t = sessionStorage.getItem('everywhen_truth'); if (t) Object.assign(TRUTH, JSON.parse(t)); } catch(e){}
 if(TRUTH["node-a"] === undefined) {
@@ -386,19 +406,26 @@ function tick(now){
       searching.t+=dt;
       if(searching.t>=1.2){
         const pl=searching.pl;
-        cover=Math.max(0, cover-12);
         const idx = spotIndexForPlacement(scene, pl);
-        if(idx===TRUTH[scene] && !fragments[scene]){
-          fragments[scene]=true;
-          const f = NODES[scene].fragment;
-          memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
-          memoryT=0; state='memory';
-          saveShard(f.permission);
+        const want = nextMemIdx();
+        if(idx!==want){
+          say('not this one. the next block in the sequence glows.');
           searching=null;
         } else {
-          say('» ' + corrupt(rawClue(scene, idx), (100-coherence)/100));
+          cover=Math.max(0, cover-12);
+          const pages = MEM_PAGES[scene] || [];
+          const last = idx === pages.length-1;
           searched[idx]=true;
           searching=null;
+          if(last){
+            fragments[scene]=true;
+            const f = NODES[scene].fragment;
+            memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
+            memoryT=0; state='memory';
+            saveShard(f.permission);
+          } else {
+            say(pages[idx] || '...nothing you have not read before.');
+          }
         }
       }
     }
@@ -413,7 +440,7 @@ function tick(now){
 
     if(!inDen && !dialog) moveGuard(dt); // cutscene freeze
     if(!inDen && !dialog && inCone()){
-      const rate = searching ? 0.2 : (cover>40 ? 0.35 : 1.0); // logged maintenance is partial cover
+      const rate = (scene==='node-a') ? 0 : (searching ? 0.2 : (cover>40 ? 0.35 : 1.0)); // reading is the job: no suspicion in the initiation room
       alert+=dt*rate;
       if(alert>=1){
         if(scene==='node-a'){ // initiation room: the light corrects, it does not catch
@@ -440,7 +467,7 @@ function tick(now){
 
   draw();
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30a', W-6, 12); ctx.textAlign='left';
+  ctx.fillText('b2026-12-30b', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
   if(tickError){
@@ -502,8 +529,7 @@ function blit(pl, overrideState){
   let st = overrideState || 'closed';
   if(searched[idx]) st = 'searched';
   else if(overrideState) st = overrideState;
-  const decoyIdx = (TRUTH[scene]+2)%NODES[scene].spots.length;
-  if(!overrideState && idx===decoyIdx && !searched[idx] && !fragments[scene]) st = 'ajar';
+  if(!overrideState && idx===nextMemIdx() && !fragments[scene]) st = 'ajar'; // next page glows
   kit.drawSprite(ctx, base + '-' + st, pl.foot[0], pl.foot[1]);
 }
 
@@ -512,9 +538,8 @@ function blit(pl, overrideState){
 function stateSprite(pl){
   const base = baseSprite(pl);
   const idx = spotIndexForPlacement(scene, pl);
-  const decoyIdx = (TRUTH[scene]+2)%NODES[scene].spots.length;
   if(searched[idx]) return base + '-searched';
-  if(idx===decoyIdx && !fragments[scene]) return base + '-ajar';
+  if(idx===nextMemIdx() && !fragments[scene]) return base + '-ajar';
   return base + '-closed';
 }
 
@@ -674,8 +699,8 @@ function draw(){
   if(scene==='den'){
     if(!save.flags.denIntro && idleT>8) hint = 'walk to the glowing ring. it wants to be found.';
   } else if(!fragments[scene]){
-    if(idleT>9 && !bark && !inDen && state==='play') barkSay('maintenance is due, process 04. the blocks await.');
-    hint = idleT>5 ? 'search the blocks. one of them glows warm.' : null;
+    if(idleT>9 && !bark && !inDen && state==='play') barkSay('the next block glows, process 04. read it in order.');
+    hint = idleT>5 ? 'the glowing block is the next one. walk to it, press SPACE.' : null;
     if(alert>0.15) hint = 'the auditor is close. stay out of its light.';
   } else {
     hint = 'memory read. your permission is ready — take the gate east.';
