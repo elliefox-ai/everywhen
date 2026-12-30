@@ -536,6 +536,33 @@ function draw(){
     ctx.globalAlpha=1;
   }
 
+  // search probe: progress ring + label at the cache being searched
+  if(searching && searching.pl){
+    const pl = searching.pl;
+    const cx = pl.foot[0], cy = pl.foot[1];
+    ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx, cy-10, 18, -Math.PI/2, -Math.PI/2 + (searching.t/1.2)*Math.PI*2); ctx.stroke();
+    ctx.lineWidth=1;
+    ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+    ctx.fillText('searching…', cx, cy+16);
+  }
+  if(!searching && scene!=='den' && state==='play'){
+    let best=null, bd=1e9;
+    for(const pl of cachePlacements(scene)){
+      const d = Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]);
+      const idx = spotIndexForPlacement(scene, pl);
+      if(d < Math.max(pl.footprint.w/2+20, 44) && !searched[idx] && d<bd){ bd=d; best=pl; }
+    }
+    if(best){
+      ctx.font='10px monospace'; ctx.textAlign='center';
+      const label = 'SPACE — search';
+      const w2 = ctx.measureText(label).width + 16;
+      const lx = Math.max(60, Math.min(W-60, best.foot[0]));
+      ctx.fillStyle='rgba(6,10,14,0.85)'; ctx.fillRect(lx-w2/2, best.foot[1]-best.footprint.h-30, w2, 18);
+      ctx.strokeStyle='rgba(57,242,160,0.4)'; ctx.strokeRect(lx-w2/2, best.foot[1]-best.footprint.h-30, w2, 18);
+      ctx.fillStyle='#d5e8dd'; ctx.fillText(label, lx, best.foot[1]-best.footprint.h-17);
+    }
+  }
   // foreground cables (kit-base)
   if(!inDen){
     try { kit.drawSprite(ctx, 'cable-a', 90, H-8); kit.drawSprite(ctx, 'cable-b', 330, H-6); } catch(e){}
