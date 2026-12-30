@@ -76,3 +76,15 @@ foreign objects, deliberate but flagged.
   `snapshots/k4-contact-sheet.png` (+2x each) — composed proofs,
   example states only; truth/decoy stay logic parameters.
 - Manifest now 97 entries.
+
+## K5 integration pack
+
+- `INTEGRATION.md` — handoff: schema, placement/y-sort, occluders,
+  states, truth/decoy parameterisation, accepted edges, gaps.
+- `layouts.json` — root/node-a/node-b placements + patrols, each
+  marked adopted/proposal/example.
+- `validate_kit.py` — stdlib validator; PASS 97 sprites, 5 sheets,
+  3 rooms. Patrol-vs-footprint check included (the K0 lesson).
+- `kit-loader.js` — dependency-free reference loader, adopt/adapt/discard.
+- `build_k5_pack.py` — deterministic layouts/proofs generator.
+- `snapshots/triptych-k5.png`, `snapshots/k5-qa.png` (+2x).

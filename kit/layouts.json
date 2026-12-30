@@ -1,0 +1,486 @@
+{
+  "frame": {
+    "h": 300,
+    "w": 480
+  },
+  "rooms": {
+    "node-a": {
+      "fox_entry": [
+        60,
+        250
+      ],
+      "label": "node-a / archive",
+      "notes": [
+        "Cache sprite shown closed; logic swaps -ajar (decoy) / -searched per state. Truth-sparkle overlay placed by logic on the rolled truth cache, never baked.",
+        "Plane, bus lane, boundary, readouts are procedural in proofs (build_k1_base.compose_scene); kit-base tiles exist for logic-side tiling."
+      ],
+      "patrol": {
+        "fov_rad": 0.9,
+        "note": "thin rectangle guarding bus lane y186-214",
+        "range": 200,
+        "speed": 34,
+        "status": "adopted",
+        "waypoints": [
+          [
+            76,
+            186
+          ],
+          [
+            404,
+            186
+          ],
+          [
+            404,
+            214
+          ],
+          [
+            76,
+            214
+          ]
+        ]
+      },
+      "placements": [
+        {
+          "foot": [
+            88,
+            160
+          ],
+          "layer": "object",
+          "note": "logic cache/cabinet-b; state is logic-rolled",
+          "role": "cache",
+          "sprite": "mem-0x2a-closed",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            275,
+            170
+          ],
+          "layer": "object",
+          "note": "logic cache/cabinet-c",
+          "role": "cache",
+          "sprite": "mem-0x2b-closed",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            387,
+            182
+          ],
+          "layer": "object",
+          "note": "logic node/clocktower",
+          "role": "cache",
+          "sprite": "monolith-closed",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            152,
+            264
+          ],
+          "layer": "object",
+          "note": "logic cache/cabinet-a",
+          "role": "cache",
+          "sprite": "mem-0x31-closed",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            302,
+            262
+          ],
+          "layer": "object",
+          "note": "logic cache/cold-aisle",
+          "role": "cache",
+          "sprite": "mem-0x32-closed",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            88,
+            161
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x2a-reflection",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            275,
+            171
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x2b-reflection",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            387,
+            183
+          ],
+          "layer": "reflection",
+          "sprite": "monolith-reflection",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            152,
+            265
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x31-reflection",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            302,
+            263
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x32-reflection",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            29,
+            194
+          ],
+          "layer": "object",
+          "note": "home pad, west boundary",
+          "role": "port",
+          "sprite": "root-port",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            451,
+            206
+          ],
+          "layer": "object",
+          "note": "permission gate root/doors; gate-unlocked when open",
+          "role": "gate",
+          "sprite": "gate-locked",
+          "status": "adopted"
+        },
+        {
+          "foot": [
+            448,
+            278
+          ],
+          "layer": "object",
+          "note": "proof position SE; level sprite by remaining lease",
+          "role": "lease",
+          "sprite": "lease-full",
+          "status": "proposal"
+        }
+      ],
+      "status": "arrangement v1 (K0); patrol adopted into logic (1d288e2)"
+    },
+    "node-b": {
+      "fox_entry": [
+        60,
+        200
+      ],
+      "label": "node-b / relay",
+      "notes": [
+        "K4 proof rack positions (84,104)/(176,104 top-left) intersect the adopted patrol diamond; layout racks sit NW/NE clear of it. Logic positions win \u2014 send them back and layouts.json follows.",
+        "Addresses 0x40/0x41/mem/0x42/mem/0x43 are kit proposals pending logic names."
+      ],
+      "patrol": {
+        "note": "diamond; clears logic footprints (Ellie verified, 422aede)",
+        "status": "adopted",
+        "waypoints": [
+          [
+            240,
+            124
+          ],
+          [
+            420,
+            150
+          ],
+          [
+            240,
+            200
+          ],
+          [
+            30,
+            150
+          ]
+        ]
+      },
+      "placements": [
+        {
+          "foot": [
+            101,
+            118
+          ],
+          "layer": "object",
+          "note": "rack NW; moved north of K4 proof position so adopted patrol clears it",
+          "role": "cache",
+          "sprite": "relay-0x40-closed",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            385,
+            118
+          ],
+          "layer": "object",
+          "note": "rack NE; ditto",
+          "role": "cache",
+          "sprite": "relay-0x41-closed",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            182,
+            264
+          ],
+          "layer": "object",
+          "note": "bin 64x32 footprint adopted",
+          "role": "cache",
+          "sprite": "mem-0x42-closed",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            330,
+            264
+          ],
+          "layer": "object",
+          "note": "trunk 76x34 footprint adopted",
+          "role": "cache",
+          "sprite": "mem-0x43-closed",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            101,
+            119
+          ],
+          "layer": "reflection",
+          "sprite": "relay-0x40-reflection",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            385,
+            119
+          ],
+          "layer": "reflection",
+          "sprite": "relay-0x41-reflection",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            182,
+            265
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x42-reflection",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            330,
+            265
+          ],
+          "layer": "reflection",
+          "sprite": "mem-0x43-reflection",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            29,
+            194
+          ],
+          "layer": "object",
+          "role": "port",
+          "sprite": "root-port",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            451,
+            206
+          ],
+          "layer": "object",
+          "role": "gate",
+          "sprite": "gate-locked",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            448,
+            278
+          ],
+          "layer": "object",
+          "role": "lease",
+          "sprite": "lease-full",
+          "status": "proposal"
+        }
+      ],
+      "status": "patrol + bin footprints adopted into logic (422aede); placements proposal"
+    },
+    "root": {
+      "fox_entry": [
+        232,
+        173
+      ],
+      "label": "root / den",
+      "notes": [
+        "No lease pylon in root (struck, PR #4): den lease is at-rest on HUD. Lease ring around fox likewise optional.",
+        "Chamber ellipse, orbit rings and radial spokes are procedural backdrop in the proof (build_k4_root.compose_root), not sprites; chamber-arc/trace-radial sprites exist if logic prefers tiling.",
+        "Fragment lit/dim/unknown per recovered shard; example states shown."
+      ],
+      "patrol": null,
+      "placements": [
+        {
+          "foot": [
+            232,
+            168
+          ],
+          "layer": "floor",
+          "role": "dais",
+          "sprite": "root-dais",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            43,
+            196
+          ],
+          "layer": "object",
+          "note": "to node-a",
+          "role": "gate",
+          "sprite": "root-gate-a",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            421,
+            196
+          ],
+          "layer": "object",
+          "note": "to node-b",
+          "role": "gate",
+          "sprite": "root-gate-b",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            392,
+            88
+          ],
+          "layer": "object",
+          "note": "swap uplink-active when dialling",
+          "role": "uplink",
+          "sprite": "uplink-idle",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            232,
+            262
+          ],
+          "layer": "object",
+          "role": "core",
+          "sprite": "root-core",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            128,
+            66
+          ],
+          "layer": "object",
+          "role": "fragment",
+          "sprite": "fragment-lit",
+          "status": "example"
+        },
+        {
+          "foot": [
+            172,
+            50
+          ],
+          "layer": "object",
+          "role": "fragment",
+          "sprite": "fragment-dim",
+          "status": "example"
+        },
+        {
+          "foot": [
+            232,
+            44
+          ],
+          "layer": "object",
+          "role": "fragment",
+          "sprite": "fragment-lit",
+          "status": "example"
+        },
+        {
+          "foot": [
+            292,
+            50
+          ],
+          "layer": "object",
+          "role": "fragment",
+          "sprite": "fragment-unknown",
+          "status": "example"
+        },
+        {
+          "foot": [
+            336,
+            66
+          ],
+          "layer": "object",
+          "role": "socket",
+          "sprite": "shard-socket",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            128,
+            246
+          ],
+          "layer": "object",
+          "role": "socket",
+          "sprite": "shard-socket",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            176,
+            262
+          ],
+          "layer": "object",
+          "role": "socket",
+          "sprite": "shard-socket",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            288,
+            262
+          ],
+          "layer": "object",
+          "role": "socket",
+          "sprite": "shard-socket",
+          "status": "proposal"
+        },
+        {
+          "foot": [
+            336,
+            246
+          ],
+          "layer": "object",
+          "role": "socket",
+          "sprite": "shard-socket",
+          "status": "proposal"
+        }
+      ],
+      "status": "canonical composition (Ellie, PR #4); placements proposal"
+    }
+  },
+  "version": 1
+}
