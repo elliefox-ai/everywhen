@@ -86,6 +86,363 @@
    },
    "sheet": "kit-base.png"
   },
+  "daemon-alert": {
+   "anchor": [
+    14,
+    22
+   ],
+   "footprint": {
+    "h": 20,
+    "w": 20
+   },
+   "rect": {
+    "h": 28,
+    "w": 28,
+    "x": 190,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "daemon-e": {
+   "anchor": [
+    14,
+    22
+   ],
+   "footprint": {
+    "h": 20,
+    "w": 20
+   },
+   "rect": {
+    "h": 28,
+    "w": 28,
+    "x": 70,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "daemon-n": {
+   "anchor": [
+    14,
+    22
+   ],
+   "footprint": {
+    "h": 20,
+    "w": 20
+   },
+   "rect": {
+    "h": 28,
+    "w": 28,
+    "x": 160,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "daemon-s": {
+   "anchor": [
+    14,
+    22
+   ],
+   "footprint": {
+    "h": 20,
+    "w": 20
+   },
+   "rect": {
+    "h": 28,
+    "w": 28,
+    "x": 100,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "daemon-w": {
+   "anchor": [
+    14,
+    22
+   ],
+   "footprint": {
+    "h": 20,
+    "w": 20
+   },
+   "rect": {
+    "h": 28,
+    "w": 28,
+    "x": 130,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-e-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 2,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-e-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 36,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-n-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 172,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-n-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 206,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-ne-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 2,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-ne-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 36,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-nw-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 104,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-nw-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 138,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-s-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 138,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-s-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 172,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-se-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 70,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-se-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 104,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-sw-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 206,
+    "y": 2
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-sw-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 2,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-w-0": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 36,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
+  "fox-w-1": {
+   "anchor": [
+    16,
+    22
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 70,
+    "y": 36
+   },
+   "sheet": "kit-cast.png"
+  },
   "gate-locked": {
    "anchor": [
     15,
@@ -173,6 +530,138 @@
     "y": 2
    },
    "sheet": "kit-base.png"
+  },
+  "lease-full": {
+   "anchor": [
+    8,
+    34
+   ],
+   "footprint": {
+    "h": 10,
+    "w": 16
+   },
+   "interact": [
+    0,
+    -12
+   ],
+   "occluder": {
+    "h": 34,
+    "w": 16,
+    "x": -8,
+    "y": -34
+   },
+   "rect": {
+    "h": 34,
+    "w": 16,
+    "x": 104,
+    "y": 106
+   },
+   "sheet": "kit-cast.png"
+  },
+  "lease-low": {
+   "anchor": [
+    8,
+    34
+   ],
+   "footprint": {
+    "h": 10,
+    "w": 16
+   },
+   "interact": [
+    0,
+    -12
+   ],
+   "occluder": {
+    "h": 34,
+    "w": 16,
+    "x": -8,
+    "y": -34
+   },
+   "rect": {
+    "h": 34,
+    "w": 16,
+    "x": 220,
+    "y": 70
+   },
+   "sheet": "kit-cast.png"
+  },
+  "lease-mid": {
+   "anchor": [
+    8,
+    34
+   ],
+   "footprint": {
+    "h": 10,
+    "w": 16
+   },
+   "interact": [
+    0,
+    -12
+   ],
+   "occluder": {
+    "h": 34,
+    "w": 16,
+    "x": -8,
+    "y": -34
+   },
+   "rect": {
+    "h": 34,
+    "w": 16,
+    "x": 44,
+    "y": 106
+   },
+   "sheet": "kit-cast.png"
+  },
+  "lease-ring-full": {
+   "anchor": [
+    20,
+    20
+   ],
+   "footprint": {
+    "h": 40,
+    "w": 40
+   },
+   "rect": {
+    "h": 40,
+    "w": 40,
+    "x": 122,
+    "y": 106
+   },
+   "sheet": "kit-cast.png"
+  },
+  "lease-ring-low": {
+   "anchor": [
+    20,
+    20
+   ],
+   "footprint": {
+    "h": 40,
+    "w": 40
+   },
+   "rect": {
+    "h": 40,
+    "w": 40,
+    "x": 2,
+    "y": 106
+   },
+   "sheet": "kit-cast.png"
+  },
+  "lease-ring-mid": {
+   "anchor": [
+    20,
+    20
+   ],
+   "footprint": {
+    "h": 40,
+    "w": 40
+   },
+   "rect": {
+    "h": 40,
+    "w": 40,
+    "x": 62,
+    "y": 106
+   },
+   "sheet": "kit-cast.png"
   },
   "mem-0x2a-ajar": {
    "anchor": [

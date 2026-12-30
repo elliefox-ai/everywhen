@@ -47,3 +47,16 @@ foreign objects, deliberate but flagged.
   family/state combinations.
 - Manifest entries carry occluders, interact points, emissive LED
   positions, reflection heights, and state lists.
+
+## K3 cast
+
+- `sheets/kit-cast.png` — 27 sprites: fox 8 directions x 2 walk frames
+  (top-down; ears with dark tips, cream cheeks and tail tip — the only
+  warm body), auditor daemon ringed eye (4 directions + alert), lease
+  pylon and lease-ring overlays at full/mid/low.
+- `build_k3_cast.py` — deterministic builder (imports K1/K2 builders).
+- `snapshots/node-a-k3-cast.png` (+2x) — node-a inhabited: fox at the
+  cone's edge, daemon east looking west, lease lit. Cone in the proof
+  is illustrative; logic owns cone shape and occlusion.
+  `snapshots/k3-contact-sheet.png` (+2x) — full cast.
+- Manifest now 68 entries.
