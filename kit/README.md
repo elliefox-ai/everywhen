@@ -60,3 +60,19 @@ foreign objects, deliberate but flagged.
   is illustrative; logic owns cone shape and occlusion.
   `snapshots/k3-contact-sheet.png` (+2x) — full cast.
 - Manifest now 68 entries.
+
+## K4 root + node-b, K3 polish
+
+- `sheets/kit-root.png` — 13 sprites: wake dais, root core, fragment
+  lit/dim/unknown, shard socket, radial traces, uplink idle/active,
+  root gates a/b, chamber arc. Round/radial = home.
+- `sheets/kit-nodeb.png` — 16 sprites: 4 relay families (rack 0x40,
+  rack-b 0x41, bin mem/0x42, trunk mem/0x43) x closed/ajar/searched +
+  reflections. Addresses/arrangement are kit proposals pending logic.
+- `sheets/kit-cast.png` regenerated with Ellie's K3 polish: fox N/S
+  cheeks narrowed, ears spread; daemon alert ring red-orange.
+- `build_k4_root.py` — deterministic builder (imports K1-K3).
+- `snapshots/root-k4.png`, `snapshots/node-b-k4.png`,
+  `snapshots/k4-contact-sheet.png` (+2x each) — composed proofs,
+  example states only; truth/decoy stay logic parameters.
+- Manifest now 97 entries.

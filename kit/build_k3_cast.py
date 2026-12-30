@@ -30,7 +30,7 @@ from build_k2_blocks import BLOCKS, TOP, build_sprites as block_sprites
 
 FOX_D = (122, 52, 22); FOX = (182, 74, 32); FOX_L = (232, 118, 58)
 FOX_CREAM = (242, 238, 218); EAR_D = (58, 30, 20)
-ALERT = (255, 136, 102)
+ALERT = (255, 80, 36)  # K4 polish (Ellie): red-orange alarm, not salmon kin
 DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne']
 
 
@@ -69,17 +69,23 @@ def fox(angle_deg, frame):
     d.polygon(back, fill=FOX_L)
     # head
     hx, hy = pt(cx, cy, dx, dy, 9, 0)
+    # K4 polish (Ellie): N/S only — ears spread 1px, cheeks narrow 1px,
+    # so the head stops reading beetle-like. Other directions untouched.
+    ns = angle_deg % 180 == 90
+    ear_spread = 1.0 if ns else 0.0
+    cheek_v = 3.2 if ns else 4.2
     # ears first (behind head disc)
     for s in (-1, 1):
-        ear = [pt(cx, cy, dx, dy, 7, 3.4 * s), pt(cx, cy, dx, dy, 12, 5.6 * s),
-               pt(cx, cy, dx, dy, 11, 1.2 * s)]
+        ear = [pt(cx, cy, dx, dy, 7, (3.4 + ear_spread) * s),
+               pt(cx, cy, dx, dy, 12, (5.6 + ear_spread) * s),
+               pt(cx, cy, dx, dy, 11, (1.2 + ear_spread) * s)]
         d.polygon(ear, fill=FOX, outline=FOX_D)
-        tip = pt(cx, cy, dx, dy, 11.4, 5.0 * s)
+        tip = pt(cx, cy, dx, dy, 11.4, (5.0 + ear_spread) * s)
         d.ellipse([tip[0] - 1.4, tip[1] - 1.4, tip[0] + 1.4, tip[1] + 1.4], fill=EAR_D)
     d.ellipse([hx - 5, hy - 5, hx + 5, hy + 5], fill=FOX_L, outline=FOX_D)
     # cheek ruffs (cream)
     for s in (-1, 1):
-        p = pt(cx, cy, dx, dy, 8, 4.2 * s)
+        p = pt(cx, cy, dx, dy, 8, cheek_v * s)
         d.ellipse([p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2], fill=FOX_CREAM)
     # snout
     snout = [pt(cx, cy, dx, dy, 12, -2.2), pt(cx, cy, dx, dy, 16, 0),
