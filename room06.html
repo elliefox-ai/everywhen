@@ -461,6 +461,7 @@ function draw(){
 
   // object pass, y-sorted
   const drawList = [];
+  let drawErr = null;
   if(!inDen){
     for(const pl of cachePlacements(scene)){
       drawList.push({ name: stateSprite(pl), x: pl.foot[0], y: pl.foot[1] });
@@ -488,7 +489,13 @@ function draw(){
     drawList.push({ name: ring, x: fox.x, y: fox.y+12 });
   }
   try { kit.drawSorted(ctx, drawList); }
-  catch(e){ /* unknown sprite names fall back silently during integration */ }
+  catch(e){ drawErr = e.message; }
+  if(drawErr){
+    ctx.fillStyle='rgba(80,10,10,0.85)'; ctx.fillRect(0,120,W,60);
+    ctx.fillStyle='#ffb0a0'; ctx.font='10px monospace'; ctx.textAlign='center';
+    ctx.fillText('draw error: '+drawErr, W/2, 145);
+    ctx.fillText('missing: '+(drawList.map(d=>d.name).join(', ')), W/2, 160);
+  }
 
   // emissive LEDs
   if(!inDen){
