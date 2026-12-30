@@ -649,9 +649,7 @@ function draw(){
   } else {
     hint = 'the gate is open. head right.';
   }
-  if(dialog && state!=='travel'){
-    drawDialog();
-  } else if(hint && state==='play' && !inDen || (inDen && hint && state==='play')){
+  if(!(dialog && state!=='travel') && hint && state==='play' && !inDen || (inDen && hint && state==='play')){
     ctx.font='10px monospace'; ctx.textAlign='center';
     const w2 = ctx.measureText(hint).width + 24;
     ctx.fillStyle='rgba(6,10,14,0.88)';
@@ -730,6 +728,7 @@ function draw(){
     ctx.fillText(toast, W/2, 56);
   }
 
+  if(dialog && state!=='travel') drawDialog(); // last word: above HUD, above hints
   if(state==='memory') drawMemory();
   else if(state==='caught') drawEnd('The auditor saw you. It walks you back — and your reading is worse for it.');
   else if(state==='dead') drawEnd('Your session ran out. The room restarts.');
