@@ -711,6 +711,10 @@ const L = { led:'#39f2a0' };
     kit = await loadKit('kit/');
     layouts = await (await fetch('kit/layouts.json')).json();
     ready = true;
+    // iteration shortcut: ?scene=node-a (or node-b / den) starts mid-subnet
+    const start = new URLSearchParams(location.search).get('scene');
+    if(start && start !== 'den' && NODES[start]) { enterNode(start); }
+    else { enterDen(); }
     document.getElementById('loading').style.display = 'none';
     enterDen();
     last = performance.now();
