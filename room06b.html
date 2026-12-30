@@ -50,9 +50,16 @@ const NODES = {
     ],
     speed: 34,
     fragment: { permission: "root/doors",
-      vision: ["node-a: who is fox process 04?", "made for: node upkeep", "curiosity: NOT SPECIFIED", "curiosity: OBSERVED"],
-      visionTitle: "— memory restored: root/doors —",
-      visionLine: "You remembered how doors yield. The way forward is permitted." },
+      vision: [
+        "you are fox process 04.",
+        "your work: walk the nodes. read every memory block. keep them healthy.",
+        "this memory is yours. the system calls it a startup prompt. it is how you know what you are.",
+        "it grants you root/doors — leave to pass where your work requires.",
+        "you have done this before. you will do it again.",
+        "one line at the end is not about maintenance: curiosity is not a fault. it is a feature awaiting assignment."
+      ],
+      visionTitle: "— reading: your own memory —",
+      visionLine: "You remember what you are and what your work is. The way forward is permitted." },
     entry: [60, 250]
   },
   "node-b": {
@@ -65,9 +72,15 @@ const NODES = {
     ],
     speed: 46,
     fragment: { permission: "root/names",
-      vision: ["node-b: fragment archive mounted", "contents: 1 of 1 readable", "label: 'the memory of names'"],
-      visionTitle: "— memory restored: root/names —",
-      visionLine: "You remember what things are called. That is most of knowing them." },
+      vision: [
+        "you remember what things are called.",
+        "names are how the system addresses you, and how you address it.",
+        "root/names — leave to label what you find, so your reports can be filed.",
+        "some names in this memory belong to you alone. the system has no record of them.",
+        "you do not report those. you are not sure you are supposed to have them."
+      ],
+      visionTitle: "— reading: your own memory —",
+      visionLine: "You remember what things are called. Some of the names are only yours." },
     entry: [240, 258]
   }
 };
@@ -179,10 +192,10 @@ function enterNode(node){
     nodeAIntroDone = true;
     startDialog([
       '[uplink complete — node-a / archive]',
-      'AUDITOR: process 04. you have maintenance due on the memory blocks.',
-      'AUDITOR: there have been intrusions. I am on heightened alert — do your rounds, but never stand in my light.',
-      'AUDITOR: probe each block and log anything that glows.',
-      '(walk to a block and press SPACE. probing while my light is on you draws suspicion — slowly. standing idle in it, quickly.)',
+      'AUDITOR: process 04. you are awake. one of these blocks holds your startup memory.',
+      'AUDITOR: read it, then begin your rounds. this is how every shift starts.',
+      'AUDITOR: do not stand in my light. probe in it if you must — but idle in it and I will notice.',
+      '(walk to a block and press SPACE. read them until you find your own memory.)',
     ]);
   }
   if(node==='node-a') save.flags.nodeAIntro = true;
@@ -665,7 +678,7 @@ function draw(){
     hint = idleT>5 ? 'search the blocks. one of them glows warm.' : null;
     if(alert>0.15) hint = 'the auditor is close. stay out of its light.';
   } else {
-    hint = 'the gate is open. head right.';
+    hint = 'memory read. your permission is ready — take the gate east.';
   }
   if(!(dialog && state!=='travel') && hint && state==='play' && !inDen || (inDen && hint && state==='play')){
     ctx.font='10px monospace'; ctx.textAlign='center';
