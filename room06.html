@@ -108,7 +108,7 @@ let tapTarget = null, lastTap = false, confirmInput = false;
 let toast = null, toastT = 0;
 let memoryT = -1, memoryData = null;
 let state = 'play';
-let endT = 0;
+let endT = 0; let idleT = 0;
 let searched = {};
 let fragments = {};
 let OCCLUDERS = [];
@@ -212,7 +212,7 @@ function interact(pl){
   if(pl===undefined){
     if(scene==='den'){
       const ap = placementByRole('uplink');
-      if(ap && Math.hypot(fox.x-ap.foot[0], fox.y-ap.foot[1]) < 50){ working={t:0, kind:'uplink'}; }
+      if(ap && Math.hypot(fox.x-ap.foot[0], fox.y-ap.foot[1]) < 64){ working={t:0, kind:'uplink'}; }
       return;
     }
     const gate = EXIT_GATE();
@@ -292,8 +292,8 @@ function tick(now){
       if(dx) fox.dir=dx>0?1:-1;
       fox.anim+=dt*10;
       fox.frame = Math.floor(fox.anim*2)%2;
-      tapTarget=null;
-    } else { fox.frame = 0; }
+      tapTarget=null; idleT = 0;
+    } else { fox.frame = 0; idleT += dt; }
 
     const inDen = scene==='den';
     if(!inDen){
@@ -521,22 +521,35 @@ function draw(){
   // contextual guidance (progressive disclosure)
   let hint = null;
   if(scene==='den'){
-    if(!save.flags.denIntro){ hint = 'your den. the humming box top-right is the uplink — walk to it.'; }
-    else if(!save.flags.leftDen){ hint = 'walk to the uplink and press SPACE.'; }
-    else if(save.shards.length===1){ hint = 'the wall remembers what you bring home.'; }
+    if(!save.flags.denIntro && idleT>10) hint = 'something hums, top right.';
   } else {
-    if(!save.flags.nodeAIntro){ hint = 'probe the caches. one of them remembers.'; }
-    else if(!fragments[scene] && alert<0.05){ hint = 'search the caches. watch the light.'; }
-    else if(fragments[scene]){ hint = 'the gate will open now.'; }
+    if(!save.flags.nodeAIntro && idleT>6) hint = 'search the blocks.';
+    else if(!fragments[scene] && save.flags.nodeAIntro && idleT>10) hint = 'the gate remembers your name now.';
   }
   if(hint && state==='play'){
-    ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillStyle='rgba(180,200,190,0.75)';
-    ctx.fillText(hint, W/2, 90);
+    ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillStyle='rgba(180,200,190,0.7)';
+    ctx.fillText(hint, W/2, H-24);
   }
 
   // den: warm core light + at-rest text
   if(inDen){
-    const hg = ctx.createRadialGradient(232,168,10, 232,168,180);
+    // uplink lure: pulsing halo (curiosity over instruction)
+    if(inDen){
+      const ul = layouts.rooms.root.placements.find(x=>x.role==='uplink');
+      if(ul){
+        const pp = 0.5+0.5*Math.sin(performance.now()/420);
+        const rr = 20 + 10*pp;
+        ctx.strokeStyle = 'rgba(57,242,160,'+(0.25+0.35*pp)+')';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ul.foot[0], ul.foot[1], rr, 0, 7); ctx.stroke();
+        const ug = ctx.createRadialGradient(ul.foot[0], ul.foot[1], 2, ul.foot[0], ul.foot[1], 34);
+        ug.addColorStop(0, 'rgba(57,242,160,'+(0.10+0.10*pp)+')');
+        ug.addColorStop(1, 'rgba(57,242,160,0)');
+        ctx.fillStyle = ug; ctx.fillRect(ul.foot[0]-40, ul.foot[1]-40, 80, 80);
+        ctx.lineWidth = 1;
+      }
+    }
+        const hg = ctx.createRadialGradient(232,168,10, 232,168,180);
     hg.addColorStop(0,'rgba(255,190,110,0.16)'); hg.addColorStop(1,'rgba(255,190,110,0)');
     ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
     ctx.font='9px monospace'; ctx.textAlign='left'; ctx.fillStyle='#8a9a8a';
