@@ -103,7 +103,7 @@ function baseSprite(pl){
 // ---------------- shared state ----------------
 let scene = "den";
 let travelT = 0, travelDest = null;
-let searching = null, working = null, noiseRings = [];
+let searching = null, working = null, noiseRings = [], bark = null; // bark: {text, t}
 let candle = 90; const CANDLE_SECONDS = 90;
 let cover = 55, coherence = 100;
 let alert = 0;
@@ -243,7 +243,7 @@ cv.addEventListener('pointerdown', e=>{
   const gate = placementByRoleIn(scene, 'gate');
   if(gate && Math.hypot(sx-gate.foot[0], sy-gate.foot[1]) < 40){
     if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
-    else say('locked. this gate needs a permission you do not hold.');
+    else { say('locked. this gate needs a permission you do not hold.'); if(!inDen && !bark) barkSay('that gate is beyond your scope, process 04.'); }
     return;
   }
   tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
@@ -273,7 +273,7 @@ function interact(pl){
     const gate = EXIT_GATE();
     if(gate && Math.hypot(fox.x-gate.foot[0], fox.y-gate.foot[1]) < 40){
       if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
-      else say('locked. this gate needs a permission you do not hold.');
+      else { say('locked. this gate needs a permission you do not hold.'); if(!inDen && !bark) barkSay('that gate is beyond your scope, process 04.'); }
       return;
     }
     let best=null, bd=1e9;
@@ -291,6 +291,15 @@ function interact(pl){
   }
 }
 function goHome(){ travelTo('den'); }
+function barkSay(text){
+  if(bark && bark.text===text) { bark.t = 0; return; }
+  bark = { text, t: 0 };
+}
+function updateBarks(dt){
+  if(!bark) return;
+  bark.t += dt;
+  if(bark.t > 3.5) bark = null;
+}
 function travelTo(dest){ travelDest = dest; travelT = 0; state = 'travel'; searching=null; working=null; alert=0; }
 
 // ---------------- economies ----------------
@@ -308,6 +317,7 @@ let last=performance.now();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(dialog) dialog.talkT = (dialog.talkT||0) + dt;
+  updateBarks(dt);
   try {
 
   if(state==='travel'){
@@ -392,7 +402,14 @@ function tick(now){
     if(!inDen && !dialog && inCone()){
       const rate = searching ? 0.2 : (cover>40 ? 0.35 : 1.0); // logged maintenance is partial cover
       alert+=dt*rate;
-      if(alert>=1){ state='caught'; endT=0; confirmInput=false; lastTap=false; coherence=Math.max(20, coherence-25); searching=null; working=null; }
+      if(alert>=1){
+        if(scene==='node-a'){ // initiation room: the light corrects, it does not catch
+          alert=0; searching=null; working=null;
+          barkSay('stay on your rounds. the light is a warning, not a verdict.');
+        } else {
+          state='caught'; endT=0; confirmInput=false; lastTap=false; coherence=Math.max(20, coherence-25); searching=null; working=null;
+        }
+      }
     } else alert=Math.max(0, alert-dt*0.5);
 
     // auto-travel via gate proximity
@@ -644,6 +661,7 @@ function draw(){
   if(scene==='den'){
     if(!save.flags.denIntro && idleT>8) hint = 'walk to the glowing ring. it wants to be found.';
   } else if(!fragments[scene]){
+    if(idleT>9 && !bark && !inDen && state==='play') barkSay('maintenance is due, process 04. the blocks await.');
     hint = idleT>5 ? 'search the blocks. one of them glows warm.' : null;
     if(alert>0.15) hint = 'the auditor is close. stay out of its light.';
   } else {
@@ -728,6 +746,28 @@ function draw(){
     ctx.fillText(toast, W/2, 56);
   }
 
+  if(bark && !inDen && state==='play' && !dialog){
+    const bx = Math.max(20, Math.min(W-20, guard.x));
+    ctx.font='9px monospace';
+    let l1='', l2='';
+    for(const w of bark.text.split(' ')){
+      const t2=l1?l1+' '+w:w;
+      if(ctx.measureText(t2).width > 120){ l2 = l2? l2+' '+w : w; }
+      else l1=t2;
+    }
+    const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16;
+    const bh = (l2?30:18);
+    const bxx = Math.max(8, Math.min(W-bw-8, bx-bw/2)), byy = guard.y-46-bh;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle='rgba(230,236,244,0.95)';
+    ctx.fillRect(bxx, byy, bw, bh);
+    ctx.strokeStyle='#2a4a5e'; ctx.strokeRect(bxx+0.5,byy+0.5,bw-1,bh-1);
+    ctx.beginPath(); ctx.moveTo(bx-4, byy+bh); ctx.lineTo(bx+4, byy+bh); ctx.lineTo(bx, byy+bh+6); ctx.closePath();
+    ctx.fillStyle='rgba(230,236,244,0.95)'; ctx.fill();
+    ctx.fillStyle='#12222e'; ctx.textAlign='center';
+    if(l1) ctx.fillText(l1, bxx+bw/2, byy+12);
+    if(l2) ctx.fillText(l2, bxx+bw/2, byy+24);
+  }
   if(dialog && state!=='travel') drawDialog(); // last word: above HUD, above hints
   if(state==='memory') drawMemory();
   else if(state==='caught') drawEnd('The auditor saw you. It walks you back — and your reading is worse for it.');
