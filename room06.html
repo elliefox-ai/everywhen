@@ -123,10 +123,9 @@ function fpOf(x){
   return { w: 48, h: 36 };
 }
 function spotIndexForPlacement(node, pl){
-  const m = (pl.note || '').match(/cache\/([a-z0-9-]+)|relay\/([a-z0-9-]+)/i);
-  const nm = m ? (m[1] || m[2]) : null;
-  const idx = NODES[node].spots.findIndex(sp => sp.name.indexOf(nm) >= 0);
-  return idx >= 0 ? idx : NODES[node].spots.indexOf(pl);
+  // sequence is physical: the block line, left to right
+  const line = cachePlacements(node).slice().sort((a,b) => a.foot[0]-b.foot[0]);
+  return line.indexOf(pl);
 }
 function baseSprite(pl){
   // placements ship e.g. 'mem-0x2a-closed'; strip the state suffix
@@ -204,6 +203,10 @@ function enterNode(node){
   save.flags.denIntro = true; save.flags.leftDen = true;
   persist();
   const room = layouts.rooms[node];
+  // regimented line: blocks strung along the path, read left to right, gate at the far end
+  const lineCaches = cachePlacements(node);
+  const nC = lineCaches.length;
+  lineCaches.forEach((pl, i) => { pl.foot = [70 + i * (320/(nC-1||1)), 250]; });
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
   const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
@@ -409,7 +412,7 @@ function tick(now){
         const idx = spotIndexForPlacement(scene, pl);
         const want = nextMemIdx();
         if(idx!==want){
-          say('not this one. the next block in the sequence glows.');
+          say('not this one yet. the glowing block is next in line.');
           searching=null;
         } else {
           cover=Math.max(0, cover-12);
@@ -467,7 +470,7 @@ function tick(now){
 
   draw();
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30b', W-6, 12); ctx.textAlign='left';
+  ctx.fillText('b2026-12-30c', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
   if(tickError){
@@ -601,6 +604,15 @@ function draw(){
     for(const pl of cachePlacements(scene)){
       drawList.push({ name: stateSprite(pl), x: pl.foot[0], y: pl.foot[1] });
     }
+    // sequence numbers along the line
+    const lineForNums = cachePlacements(scene).slice().sort((a,b)=>a.foot[0]-b.foot[0]);
+    ctx.font='9px monospace'; ctx.textAlign='center';
+    lineForNums.forEach((pl, i) => {
+      const done = searched[i];
+      ctx.fillStyle = done ? '#3a5a66' : (i===nextMemIdx() ? '#39f2a0' : '#7a98a8');
+      ctx.fillText(String(i+1), pl.foot[0], pl.foot[1]+16);
+    });
+    ctx.textAlign='left';
     const gate = EXIT_GATE();
     if(gate) drawList.push({ name: fragments[scene] ? 'gate-unlocked' : 'gate-locked', x: gate.foot[0], y: gate.foot[1] });
     const pad = HOME_PAD();
@@ -699,8 +711,8 @@ function draw(){
   if(scene==='den'){
     if(!save.flags.denIntro && idleT>8) hint = 'walk to the glowing ring. it wants to be found.';
   } else if(!fragments[scene]){
-    if(idleT>9 && !bark && !inDen && state==='play') barkSay('the next block glows, process 04. read it in order.');
-    hint = idleT>5 ? 'the glowing block is the next one. walk to it, press SPACE.' : null;
+    if(idleT>9 && !bark && !inDen && state==='play') barkSay('in order, process 04. left to right. the glowing block is next.');
+    hint = idleT>5 ? 'read the blocks in order, left to right. the glowing one is next.' : null;
     if(alert>0.15) hint = 'the auditor is close. stay out of its light.';
   } else {
     hint = 'memory read. your permission is ready — take the gate east.';
