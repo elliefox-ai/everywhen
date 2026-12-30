@@ -84,9 +84,9 @@ if(TRUTH["node-a"] === undefined) {
 function cachePlacements(node){
   return layouts.rooms[node].placements.filter(pl => pl.role === 'cache');
 }
-function fpOf(pl){
-  if(fpOf(pl)) return fpOf(pl);
-  try { const sp = kit.sprite(baseSprite(pl)); if(sp && sfpOf(p)) return sfpOf(p); } catch(e){}
+function fpOf(x){
+  if(x.footprint) return x.footprint;
+  try { const sp = kit.sprite(baseSprite(x)); if(sp && sp.footprint) return sp.footprint; } catch(e){}
   return { w: 48, h: 36 };
 }
 function spotIndexForPlacement(node, pl){
