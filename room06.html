@@ -108,14 +108,22 @@ let tapTarget = null, lastTap = false, confirmInput = false;
 let toast = null, toastT = 0;
 let memoryT = -1, memoryData = null;
 let state = 'play';
-let endT = 0; let tickError = null; let idleT = 0;
+let endT = 0; let tickError = null;
+let dialog = null;
+let nodeAIntroDone = false; let idleT = 0;
 let searched = {};
 let fragments = {};
 let OCCLUDERS = [];
 const guard = { x:80, y:186, angle:0, sweep:0, wp:1, state:'patrol', target:null, pauseT:0, bob:0, vx:0, vy:0 };
 const FOV=0.9, RANGE=200;
 const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
-function say(t){ toast = t; toastT = 3.2; }
+function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){ dialog = { lines, idx: 0 }; }
+function advanceDialog(){
+  if(!dialog) return;
+  dialog.idx++;
+  if(dialog.idx >= dialog.lines.length){ dialog = null; nodeAIntroDone = true; }
+}
+
 
 function enterDen(){
   scene='den'; OCCLUDERS=[]; searching=null; working=null; alert=0;
@@ -125,7 +133,19 @@ function enterDen(){
 function enterNode(node){
   scene = node;
   save.flags.denIntro = true; save.flags.leftDen = true;
-  if(node==='node-a') save.flags.nodeAIntro = true;
+  if(node==='node-a'){
+    if(!nodeAIntroDone){
+      nodeAIntroDone = true;
+      startDialog([
+        '[uplink complete — node-a / archive]',
+        'AUDITOR: process 04. you have maintenance due on the memory blocks.',
+        'AUDITOR: there have been intrusions. I am on heightened alert — stay in the lane.',
+        'AUDITOR: probe each block and log anything that glows.',
+        '(walk to a block and press SPACE. do not linger in my light.)',
+      ]);
+    }
+    save.flags.nodeAIntro = true;
+  }
   persist();
   const room = layouts.rooms[node];
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
@@ -165,7 +185,7 @@ function inCone(){
 addEventListener('keydown', e=>{
   keys[e.key.toLowerCase()]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
-  if(e.key===' '||e.key.toLowerCase()==='e'){ interact(); confirmInput=true; }
+  if(e.key===' '||e.key.toLowerCase()==='e'){ if(dialog){ advanceDialog(); } else { interact(); } confirmInput=true; }
 });
 addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
 
@@ -174,6 +194,7 @@ cv.addEventListener('pointerdown', e=>{
   const r = cv.getBoundingClientRect();
   const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
   lastTap=true; confirmInput=true;
+  if(dialog){ advanceDialog(); return; }
   if(state!=='play') return;
   if(scene==='den'){
     const ap = placementByRole('uplink');
@@ -588,7 +609,19 @@ function draw(){
   } else {
     hint = 'the gate is open. head right.';
   }
-  if(hint && state==='play' && !inDen || (inDen && hint && state==='play')){
+  if(dialog && state!=='travel'){
+    const line = dialog.lines[dialog.idx];
+    ctx.font='11px monospace'; ctx.textAlign='center';
+    const w2 = ctx.measureText(line).width + 32;
+    ctx.fillStyle='rgba(6,10,14,0.92)';
+    ctx.fillRect(W/2-w2/2, H-52, w2, 38);
+    ctx.strokeStyle='rgba(57,242,160,0.5)';
+    ctx.strokeRect(W/2-w2/2, H-52, w2, 38);
+    ctx.fillStyle='#d5e8dd';
+    ctx.fillText(line, W/2, H-30);
+    ctx.fillStyle='#39f2a0';
+    ctx.fillText('SPACE / tap — continue', W/2, H-8);
+  } else if(hint && state==='play' && !inDen || (inDen && hint && state==='play')){
     ctx.font='10px monospace'; ctx.textAlign='center';
     const w2 = ctx.measureText(hint).width + 24;
     ctx.fillStyle='rgba(6,10,14,0.88)';
