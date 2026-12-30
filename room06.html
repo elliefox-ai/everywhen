@@ -108,7 +108,7 @@ let tapTarget = null, lastTap = false, confirmInput = false;
 let toast = null, toastT = 0;
 let memoryT = -1, memoryData = null;
 let state = 'play';
-let endT = 0; let idleT = 0;
+let endT = 0; let tickError = null; let idleT = 0;
 let searched = {};
 let fragments = {};
 let OCCLUDERS = [];
@@ -252,6 +252,7 @@ function corrupt(text, amt){
 let last=performance.now();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
+  try {
 
   if(state==='travel'){
     travelT+=dt;
@@ -352,6 +353,15 @@ function tick(now){
 
   draw();
   lastTap=false;
+  if(tickError){
+    ctx.fillStyle='rgba(90,5,5,0.92)'; ctx.fillRect(0,110,W,100);
+    ctx.fillStyle='#ffb0a0'; ctx.font='10px monospace'; ctx.textAlign='center';
+    ctx.fillText('tick error: '+tickError.message, W/2, 135);
+    const stl = (tickError.stack||'').split(String.fromCharCode(10));
+    ctx.fillText((stl[1]||'').trim(), W/2, 152);
+    ctx.fillText((stl[2]||'').trim(), W/2, 168);
+  }
+  } catch(e) { tickError = e; }
   requestAnimationFrame(tick);
 }
 
