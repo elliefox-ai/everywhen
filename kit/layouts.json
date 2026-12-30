@@ -370,10 +370,10 @@
         {
           "foot": [
             392,
-            88
+            118
           ],
           "layer": "object",
-          "note": "swap uplink-active when dialling",
+          "note": "swap uplink-active when dialling (foot moved into floor reach, Ellie)",
           "role": "uplink",
           "sprite": "uplink-idle",
           "status": "proposal"
