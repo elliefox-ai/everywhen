@@ -123,10 +123,13 @@ const guard = { x:80, y:186, angle:0, sweep:0, wp:1, state:'patrol', target:null
 const FOV=0.9, RANGE=200;
 const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
 function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){
-  dialog = { lines, idx: 0 };
+  dialog = { lines, idx: 0, talkT: 0 };
   tapTarget = null;
   if(scene!=='den' && typeof guard !== 'undefined' && guard){
     guard.angle = Math.atan2(fox.y-guard.y, fox.x-guard.x); // face the fox: cutscene framing
+    const dxg = guard.x-fox.x, dyg = guard.y-fox.y, dg = Math.hypot(dxg,dyg)||1;
+    fox.vx = dxg/dg; fox.vy = dyg/dg; // fox turns to face the speaker
+    if(fox.y > 232) fox.y = 232;      // keep the fox above the dialog band
   }
 }
 function drawDialog(){
@@ -307,6 +310,7 @@ function corrupt(text, amt){
 let last=performance.now();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(dialog) dialog.talkT = (dialog.talkT||0) + dt;
   try {
 
   if(state==='travel'){
@@ -549,7 +553,7 @@ function draw(){
     if(gate) drawList.push({ name: fragments[scene] ? 'gate-unlocked' : 'gate-locked', x: gate.foot[0], y: gate.foot[1] });
     const pad = HOME_PAD();
     if(pad) drawList.push({ name: 'root-port', x: pad.foot[0], y: pad.foot[1] });
-    drawList.push({ name: kit.daemonName(guard.vx||1, guard.vy||0, alert>0.35), x: guard.x, y: guard.y+8 });
+    const speaking = dialog && (dialog.lines[dialog.idx]||'').startsWith('AUDITOR:');const mouth = speaking && (Math.floor((dialog.talkT||0)*6)%2===0);drawList.push({ name: kit.daemonName(guard.vx||1, guard.vy||0, alert>0.35 || mouth), x: guard.x, y: guard.y+8 });
   } else {
     // den objects from root placements (object layer)
     for(const pl of layouts.rooms.root.placements.filter(x=>x.role!=='dais' && x.role!=='core')){
