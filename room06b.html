@@ -122,7 +122,36 @@ let OCCLUDERS = [];
 const guard = { x:80, y:186, angle:0, sweep:0, wp:1, state:'patrol', target:null, pauseT:0, bob:0, vx:0, vy:0 };
 const FOV=0.9, RANGE=200;
 const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
-function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){ dialog = { lines, idx: 0 }; }
+function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){
+  dialog = { lines, idx: 0 };
+  tapTarget = null;
+  if(!inDen && typeof guard !== 'undefined' && guard){
+    guard.angle = Math.atan2(fox.y-guard.y, fox.x-guard.x); // face the fox: cutscene framing
+  }
+}
+function drawDialog(){
+  const raw = dialog.lines[dialog.idx] || '';
+  const sp = raw.match(/^([A-Z][A-Z ]+):\s*/);
+  const who = sp ? sp[1] : null;
+  const body = sp ? raw.slice(sp[0].length) : raw;
+  const bx=10, bw=W-20, by=H-96, bh=88;
+  ctx.setTransform(1,0,0,1,0,0); // raw canvas pixels: never inherits scene scale
+  ctx.fillStyle='rgba(6,10,14,0.94)'; ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle='rgba(57,242,160,0.5)'; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
+  ctx.textAlign='left';
+  let ty=by+16;
+  if(who){ ctx.font='bold 10px monospace'; ctx.fillStyle='#39f2a0'; ctx.fillText(who+':', bx+12, ty); ty+=14; }
+  ctx.font='11px monospace'; ctx.fillStyle='#d5e8dd';
+  let line='';
+  for(const w of body.split(' ')){
+    const t2=line?line+' '+w:w;
+    if(ctx.measureText(t2).width > bw-24){ ctx.fillText(line, bx+12, ty); ty+=14; line=w; }
+    else line=t2;
+  }
+  if(line) ctx.fillText(line, bx+12, ty);
+  ctx.fillStyle='#39f2a0'; ctx.font='9px monospace'; ctx.textAlign='right';
+  ctx.fillText('SPACE / tap — continue', bx+bw-12, by+bh-8);
+}
 function advanceDialog(){
   if(!dialog) return;
   dialog.idx++;
@@ -300,10 +329,11 @@ function tick(now){
     }
   } else if(state==='play'){
     let dx=0,dy=0;
-    if(keys['arrowleft']||keys['a'])dx-=1;
-    if(keys['arrowright']||keys['d'])dx+=1;
-    if(keys['arrowup']||keys['w'])dy-=1;
-    if(keys['arrowdown']||keys['s'])dy+=1;
+    if(dialog){ dx=0; dy=0; tapTarget=null; } // cutscene freeze
+    if(!dialog && keys['arrowleft']||!dialog && keys['a'])dx-=1;
+    if(!dialog && keys['arrowright']||!dialog && keys['d'])dx+=1;
+    if(!dialog && keys['arrowup']||!dialog && keys['w'])dy-=1;
+    if(!dialog && keys['arrowdown']||!dialog && keys['s'])dy+=1;
     if(tapTarget){
       const tx=tapTarget.x-fox.x, ty=tapTarget.y-fox.y, d=Math.hypot(tx,ty);
       if(d<4){ tapTarget=null; }
@@ -357,8 +387,8 @@ function tick(now){
       }
     }
 
-    if(!inDen) moveGuard(dt);
-    if(!inDen && inCone()){
+    if(!inDen && !dialog) moveGuard(dt); // cutscene freeze
+    if(!inDen && !dialog && inCone()){
       const rate = cover>40 ? 0.35 : 1.0;
       alert+=dt*rate;
       if(alert>=1){ state='caught'; endT=0; coherence=Math.max(20, coherence-25); searching=null; working=null; }
@@ -619,17 +649,7 @@ function draw(){
     hint = 'the gate is open. head right.';
   }
   if(dialog && state!=='travel'){
-    const line = dialog.lines[dialog.idx];
-    ctx.font='11px monospace'; ctx.textAlign='center';
-    const w2 = ctx.measureText(line).width + 32;
-    ctx.fillStyle='rgba(6,10,14,0.92)';
-    ctx.fillRect(W/2-w2/2, H-52, w2, 38);
-    ctx.strokeStyle='rgba(57,242,160,0.5)';
-    ctx.strokeRect(W/2-w2/2, H-52, w2, 38);
-    ctx.fillStyle='#d5e8dd';
-    ctx.fillText(line, W/2, H-30);
-    ctx.fillStyle='#39f2a0';
-    ctx.fillText('SPACE / tap — continue', W/2, H-8);
+    drawDialog();
   } else if(hint && state==='play' && !inDen || (inDen && hint && state==='play')){
     ctx.font='10px monospace'; ctx.textAlign='center';
     const w2 = ctx.measureText(hint).width + 24;
