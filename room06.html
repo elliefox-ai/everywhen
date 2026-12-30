@@ -163,6 +163,45 @@ function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){
     fox.vx = dxg/dg; fox.vy = dyg/dg; // fox turns to face the speaker
   }
 }
+// ---- text panel module: the ONLY way popup text hits the screen ----
+// wraps to maxW, clamps inside frame margins, optional accent + alpha
+function drawPanelText(opt){
+  const M = 8;                       // frame margin nothing may cross
+  const maxW = Math.min(opt.maxW || W-2*M, W-2*M);
+  ctx.setTransform(1,0,0,1,0,0);     // raw pixels: immune to scene scale
+  ctx.font = opt.font || '10px monospace';
+  // wrap
+  const lines = [];
+  let line = '';
+  for(const w of String(opt.text).split(/\s+/)){
+    const t2 = line ? line+' '+w : w;
+    if(ctx.measureText(t2).width > maxW-2*(opt.pad||10)){ lines.push(line); line = w; }
+    else line = t2;
+  }
+  if(line) lines.push(line);
+  const lh = opt.lineH || 13;
+  const pad = opt.pad || 10;
+  const w = Math.min(maxW, Math.max(...lines.map(l=>ctx.measureText(l).width)) + 2*pad);
+  const h = lines.length*lh + 2*(pad-2);
+  let x = opt.cx !== undefined ? opt.cx - w/2 : (opt.x || M);
+  let y = opt.y || M;
+  x = Math.max(M, Math.min(W-M-w, x));   // clamp: never off-frame
+  y = Math.max(M, Math.min(H-M-h, y));
+  const a = opt.alpha !== undefined ? Math.max(0, Math.min(1, opt.alpha)) : 1;
+  ctx.fillStyle = opt.bg || 'rgba(12,16,20,0.92)';
+  ctx.globalAlpha = a;
+  ctx.fillRect(x, y, w, h);
+  if(opt.border !== false){
+    ctx.strokeStyle = opt.border || 'rgba(57,242,160,0.5)';
+    ctx.strokeRect(x+0.5, y+0.5, w-1, h-1);
+  }
+  ctx.fillStyle = opt.color || '#d5e8dd';
+  ctx.textAlign = 'left';
+  lines.forEach((l, i) => ctx.fillText(l, x+pad, y+pad+ i*lh + 4));
+  ctx.globalAlpha = 1;
+  return { x, y, w, h };
+}
+
 function drawDialog(){
   const raw = dialog.lines[dialog.idx] || '';
   const sp = raw.match(/^([A-Z][A-Z ]+):\s*/);
@@ -470,7 +509,7 @@ function tick(now){
 
   draw();
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30d', W-6, 12); ctx.textAlign='left';
+  ctx.fillText('b2026-12-30e', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
   if(tickError){
@@ -787,36 +826,16 @@ function draw(){
   if(save.shards.length){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦ '+save.shards.join('  '), 120, 20); }
 
   if(toast){
-    ctx.font='10px monospace'; ctx.textAlign='center';
     const a=Math.min(1,toastT);
-    ctx.fillStyle='rgba(12,16,20,'+(0.88*a)+')';
-    const w2=ctx.measureText(toast).width;
-    ctx.fillRect(W/2-w2/2-10,42,w2+20,20);
-    ctx.fillStyle= toast.charAt(0)==='»'? 'rgba(122,223,180,'+a+')' : 'rgba(255,233,184,'+a+')';
-    ctx.fillText(toast, W/2, 56);
+    drawPanelText({ text: toast, cx: W/2, y: 34, maxW: W-16, alpha: a,
+      color: toast.charAt(0)==='»' ? 'rgba(122,223,180,'+a+')' : 'rgba(255,233,184,'+a+')' });
   }
 
   if(bark && !inDen && state==='play' && !dialog){
-    const bx = Math.max(20, Math.min(W-20, guard.x));
-    ctx.font='9px monospace';
-    let l1='', l2='';
-    for(const w of bark.text.split(' ')){
-      const t2=l1?l1+' '+w:w;
-      if(ctx.measureText(t2).width > 120){ l2 = l2? l2+' '+w : w; }
-      else l1=t2;
-    }
-    const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16;
-    const bh = (l2?30:18);
-    const bxx = Math.max(8, Math.min(W-bw-8, bx-bw/2)), byy = guard.y-46-bh;
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.fillStyle='rgba(230,236,244,0.95)';
-    ctx.fillRect(bxx, byy, bw, bh);
-    ctx.strokeStyle='#2a4a5e'; ctx.strokeRect(bxx+0.5,byy+0.5,bw-1,bh-1);
-    ctx.beginPath(); ctx.moveTo(bx-4, byy+bh); ctx.lineTo(bx+4, byy+bh); ctx.lineTo(bx, byy+bh+6); ctx.closePath();
+    const pos = drawPanelText({ text: bark.text, cx: guard.x, y: guard.y-46-40, maxW: 140, font: '9px monospace', lineH: 12, pad: 8,
+      bg: 'rgba(230,236,244,0.95)', border: '#2a4a5e', color: '#12222e' });
+    ctx.beginPath(); ctx.moveTo(guard.x-4, pos.y+pos.h); ctx.lineTo(guard.x+4, pos.y+pos.h); ctx.lineTo(guard.x, pos.y+pos.h+6); ctx.closePath();
     ctx.fillStyle='rgba(230,236,244,0.95)'; ctx.fill();
-    ctx.fillStyle='#12222e'; ctx.textAlign='center';
-    if(l1) ctx.fillText(l1, bxx+bw/2, byy+12);
-    if(l2) ctx.fillText(l2, bxx+bw/2, byy+24);
   }
   if(dialog && state!=='travel') drawDialog(); // last word: above HUD, above hints
   if(state==='memory') drawMemory();
@@ -858,14 +877,8 @@ function drawMemory(){
 function drawEnd(text){
   ctx.fillStyle='rgba(8,10,12,0.84)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';
-  ctx.font='13px monospace'; ctx.fillStyle='#a9a2bc';
-  let dl=''; let dty=H/2-34;
-  for(const w of text.split(' ')){
-    const t2=dl?dl+' '+w:w;
-    if(ctx.measureText(t2).width > W-80){ ctx.fillText(dl, W/2, dty); dty+=18; dl=w; }
-    else dl=t2;
-  }
-  if(dl) ctx.fillText(dl, W/2, dty);
+  drawPanelText({ text, cx: W/2, y: H/2-40, maxW: W-80, font: '13px monospace', lineH: 18,
+    bg: 'rgba(8,10,12,0.0)', border: false, color: '#a9a2bc' });
   ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
   ctx.fillText('tap or press any key to continue', W/2, H/2+16);
 }
