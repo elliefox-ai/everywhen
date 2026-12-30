@@ -716,7 +716,7 @@ const L = { led:'#39f2a0' };
     if(start === 'den') { enterDen(); }
     else { enterNode('node-a'); }
     document.getElementById('loading').style.display = 'none';
-    enterDen();
+
     last = performance.now();
     requestAnimationFrame(tick);
   } catch(e) {
