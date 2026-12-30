@@ -95,3 +95,12 @@ Four questions for every action we add — fail two or more, and it's flavor (cu
 3. **Did the world answer, and will it remember?** — legible immediate feedback, and consequences that outlive the moment (dirty logs, partial firewall state). Actions that write into records the world acts on are automatically relevant.
 4. **Is it a link in a chain?** — mundane actions become heists when each step's output is the next step's input (Uplink lesson; our firewall sequence has this shape).
 Plus the fiction multiplier: the same action can carry double weight (checkup = duty, searching = curiosity) — when the player feels "I'm supposed to be working" mid-snoop, the game's thesis is being felt, not told.
+
+## Shape grammar (Echo, concept schematic 2026-12-29 — docs-concept-schematic.jpg)
+
+Echo's diagram reframed the world better than my rooms did: **the space IS the network.**
+- **Root/Den = circular.** Radial rings, warm core ("wake rails"), fragment constellation arcing above (the den wall became a constellation — better than frames). Home is a shape: no corners in home. The lease does not tick here.
+- **Nodes = angular.** Aisles of memory (mem/0x2A-style hex labels), a **bus lane — the designed sneaking route** — with cover-as-architecture: memory blocks ARE the cover, not furniture in a room. Gates carry permission labels on them ("gate: root/doors").
+- **Auditor** patrols the bus lane with its cone sweep; the lane geometry makes sneak-routes legible.
+- **Geometry carries the fiction:** circular = safe/self; angular = system/other. Players learn the rule by walking it.
+- ART-BRIEF geometry section amended to this grammar (circular root, angular aisles, bus lane, hex labels, constellation).

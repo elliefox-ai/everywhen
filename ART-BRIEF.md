@@ -9,8 +9,8 @@ A fox-shaped process sneaks through the dark rooms of a network built to keep it
 ## FRAME
 480x300 native (whole-number scale up in the browser, non-integer tolerated). Top-down 2D, camera fixed. The floor plane is the play field; the wall band (top ~32% of frame) is the back wall / sky analog.
 
-## OPENING VIEW
-Node-a: five caches (server racks, cabinets, bins) along the walls, negative space in the middle as the sneaking lane. The auditor drone patrols with a cold light cone. One rack ajar spilling pale teal light (decoy). A single warm sparkle hidden at the truth cache. Exit door far right (locked, dim). Home pad far left (small, green, alive).
+## OPENING VIEW (amended per Echo's concept schematic — docs-concept-schematic.jpg)
+Nodes are angular aisles of memory, not furnished rooms: memory blocks (hex labels, mem/0x2A-style) line the walls and ARE the cover; a central bus lane is the designed sneaking route; gates carry their permission labels on them ("gate: root/doors"). The auditor patrols the bus lane with a cold cone sweep. One block ajar spilling pale teal light (decoy). A single warm sparkle at the truth block. The Root/Den is the counter-shape: circular, radial rings, warm core, fragment constellation arcing overhead (the den wall as constellation). Geometry carries the fiction: circular = safe/self, angular = system/other.
 
 ## PLANES
 1. Wall band (back): gradient-banded dark teal-indigo "sky", status panels as dim rectangles, value range darkest-2. Haze share low.
