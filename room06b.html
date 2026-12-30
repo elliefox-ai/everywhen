@@ -180,9 +180,9 @@ function enterNode(node){
     startDialog([
       '[uplink complete — node-a / archive]',
       'AUDITOR: process 04. you have maintenance due on the memory blocks.',
-      'AUDITOR: there have been intrusions. I am on heightened alert — stay in the lane.',
+      'AUDITOR: there have been intrusions. I am on heightened alert — do your rounds, but never stand in my light.',
       'AUDITOR: probe each block and log anything that glows.',
-      '(walk to a block and press SPACE. do not linger in my light.)',
+      '(walk to a block and press SPACE. probing while my light is on you draws suspicion — slowly. standing idle in it, quickly.)',
     ]);
   }
   if(node==='node-a') save.flags.nodeAIntro = true;
@@ -390,7 +390,7 @@ function tick(now){
 
     if(!inDen && !dialog) moveGuard(dt); // cutscene freeze
     if(!inDen && !dialog && inCone()){
-      const rate = cover>40 ? 0.35 : 1.0;
+      const rate = searching ? 0.2 : (cover>40 ? 0.35 : 1.0); // logged maintenance is partial cover
       alert+=dt*rate;
       if(alert>=1){ state='caught'; endT=0; confirmInput=false; lastTap=false; coherence=Math.max(20, coherence-25); searching=null; working=null; }
     } else alert=Math.max(0, alert-dt*0.5);
