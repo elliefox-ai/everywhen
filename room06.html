@@ -713,8 +713,8 @@ const L = { led:'#39f2a0' };
     ready = true;
     // iteration shortcut: ?scene=node-a (or node-b / den) starts mid-subnet
     const start = new URLSearchParams(location.search).get('scene');
-    if(start && start !== 'den' && NODES[start]) { enterNode(start); }
-    else { enterDen(); }
+    if(start === 'den') { enterDen(); }
+    else { enterNode('node-a'); }
     document.getElementById('loading').style.display = 'none';
     enterDen();
     last = performance.now();
