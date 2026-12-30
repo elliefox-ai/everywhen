@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Everywhen — Room 06: the subnet (kit edition)</title>
+<style>
+  html,body { margin:0; padding:0; background:#0d0b12; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  canvas { image-rendering: pixelated; }
+  #wrap { position:relative; }
+  #hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; color:#6b6478; font:10px monospace; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#8f9fd9; font:12px monospace; background:#0d0b12; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="480" height="300"></canvas>
+  <div id="loading">dialing the subnet …</div>
+  <div id="hint">SPACE/E: interact · move cancels · the auditor never enters your den · tap works too</div>
+</div>
+<script type="module">
+"use strict";
+import { loadKit } from '/kit/kit-loader.js';
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W=480, H=300, WALL_Y=96;
+
+function fit(){
+  const s = Math.min(window.innerWidth/W, window.innerHeight/H) || 1;
+  cv.style.width=(W*s)+'px'; cv.style.height=(H*s)+'px';
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------------- persistence ----------------
+let save = { shards: [] };
+try { const s = localStorage.getItem('everywhen_save'); if (s) save = JSON.parse(s); } catch(e){}
+function persist(){ try { localStorage.setItem('everywhen_save', JSON.stringify(save)); } catch(e){} }
+
+// ---------------- node logic defs ----------------
+const NODES = {
+  "node-a": {
+    label: "node-a / archive",
+    spots: [
+      { name:"cache/cabinet-a" },
+      { name:"cache/cabinet-b" },
+      { name:"node/clocktower" },
+      { name:"cache/cabinet-c" },
+      { name:"cache/cold-aisle" }
+    ],
+    speed: 34,
+    fragment: { permission: "root/doors",
+      vision: ["node-a: who is fox process 04?", "made for: node upkeep", "curiosity: NOT SPECIFIED", "curiosity: OBSERVED"],
+      visionTitle: "— memory restored: root/doors —",
+      visionLine: "You remembered how doors yield. The way forward is permitted." },
+    entry: [60, 250]
+  },
+  "node-b": {
+    label: "node-b / relay",
+    spots: [
+      { name:"relay/rack-1" },
+      { name:"relay/rack-2" },
+      { name:"cache/bin-3" },
+      { name:"cache/bin-7" }
+    ],
+    speed: 46,
+    fragment: { permission: "root/names",
+      vision: ["node-b: fragment archive mounted", "contents: 1 of 1 readable", "label: 'the memory of names'"],
+      visionTitle: "— memory restored: root/names —",
+      visionLine: "You remember what things are called. That is most of knowing them." },
+    entry: [240, 258]
+  }
+};
+
+const TRUTH = {};
+try { const t = sessionStorage.getItem('everywhen_truth'); if (t) Object.assign(TRUTH, JSON.parse(t)); } catch(e){}
+if(TRUTH["node-a"] === undefined) {
+  TRUTH["node-a"] = Math.floor(Math.random()*NODES["node-a"].spots.length);
+  TRUTH["node-b"] = Math.floor(Math.random()*NODES["node-b"].spots.length);
+  try { sessionStorage.setItem('everywhen_truth', JSON.stringify(TRUTH)); } catch(e){}
+}
+
+// cache placements: sprite base per logic cache, linked by node layout note
+function cachePlacements(node){
+  return layouts.rooms[node].placements.filter(pl => pl.role === 'cache');
+}
+function spotIndexForPlacement(node, pl){
+  const m = (pl.note || '').match(/cache\/([a-z0-9-]+)|relay\/([a-z0-9-]+)/i);
+  const nm = m ? (m[1] || m[2]) : null;
+  const idx = NODES[node].spots.findIndex(sp => sp.name.indexOf(nm) >= 0);
+  return idx >= 0 ? idx : NODES[node].spots.indexOf(pl);
+}
+function baseSprite(pl){
+  // placements ship e.g. 'mem-0x2a-closed'; strip the state suffix
+  return pl.sprite.replace(/-(closed|ajar|searched)$/, '');
+}
+
+// ---------------- shared state ----------------
+let scene = "den";
+let travelT = 0, travelDest = null;
+let searching = null, working = null, noiseRings = [];
+let candle = 90; const CANDLE_SECONDS = 90;
+let cover = 55, coherence = 100;
+let alert = 0;
+const fox = { x:232, y:200, dir:1, anim:0, vx:0, vy:0, frame:0 };
+const keys = {};
+let tapTarget = null, lastTap = false, confirmInput = false;
+let toast = null, toastT = 0;
+let memoryT = -1, memoryData = null;
+let state = 'play';
+let endT = 0;
+let searched = {};
+let fragments = {};
+let OCCLUDERS = [];
+const guard = { x:80, y:186, angle:0, sweep:0, wp:1, state:'patrol', target:null, pauseT:0, bob:0, vx:0, vy:0 };
+const FOV=0.9, RANGE=200;
+const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
+function say(t){ toast = t; toastT = 3.2; }
+
+function enterDen(){ scene='den'; OCCLUDERS=[]; searching=null; working=null; alert=0; const e=layouts.rooms.root.fox_entry; fox.x=e[0]; fox.y=e[1]; }
+function enterNode(node){
+  scene = node;
+  const room = layouts.rooms[node];
+  OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl), pl.foot[0], pl.foot[1]));
+  const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
+  const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
+  searched = {}; searching=null; working=null;
+}
+
+// ---------------- geometry ----------------
+function inCone(){
+  const dx=fox.x-guard.x, dy=fox.y-guard.y, d=Math.hypot(dx,dy);
+  if(d>RANGE) return false;
+  let a=Math.atan2(dy,dx)-guard.angle;
+  while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI;
+  if(Math.abs(a)>FOV/2) return false;
+  for(const o of OCCLUDERS){
+    // segment fox→guard vs occluder rect (AABB, coarse)
+    const x1=fox.x, y1=fox.y, x2=guard.x, y2=guard.y, r=o;
+    const pts=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+    let hit=false;
+    for(let i=0;i<4;i++){
+      const ax=pts[i][0], ay=pts[i][1], bx=pts[(i+1)%4][0], by=pts[(i+1)%4][1];
+      const d1=(x2-x1)*(ay-y1)-(ax-x1)*(y2-y1);
+      const d2=(x2-x1)*(by-y1)-(bx-x1)*(y2-y1);
+      const d3=(bx-ax)*(y1-ay)-(by-ay)*(x1-ax);
+      const d4=(bx-ax)*(y2-ay)-(by-ay)*(x2-ax);
+      if(((d1<0)!==(d2<0)) && ((d3<0)!==(d4<0))){ hit=true; break; }
+    }
+    if(hit) continue;
+    if(fox.x>r.x&&fox.x<r.x+r.w&&fox.y>r.y&&fox.y<r.y+r.h) continue;
+    return true;
+  }
+  return true;
+}
+
+// ---------------- input ----------------
+addEventListener('keydown', e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
+  if(e.key===' '||e.key.toLowerCase()==='e'){ interact(); confirmInput=true; }
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+cv.addEventListener('pointerdown', e=>{
+  if(!ready) return;
+  const r = cv.getBoundingClientRect();
+  const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
+  lastTap=true; confirmInput=true;
+  if(state!=='play') return;
+  if(scene==='den'){
+    const ap = placementByRole('uplink');
+    if(ap && Math.hypot(sx-ap.foot[0], sy-ap.foot[1]+14) < 50){ working={t:0, kind:'uplink'}; return; }
+    tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+    return;
+  }
+  const pl = cachePlacementAt(sx, sy);
+  if(pl){ interact(pl); return; }
+  const pad = placementByRoleIn(scene, 'port');
+  if(pad && Math.hypot(sx-pad.foot[0], sy-pad.foot[1]) < 34){ goHome(); return; }
+  const gate = placementByRoleIn(scene, 'gate');
+  if(gate && Math.hypot(sx-gate.foot[0], sy-gate.foot[1]) < 40){
+    if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
+    else say('locked. this gate needs a permission you do not hold.');
+    return;
+  }
+  tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+});
+function placementByRole(role){ const p = layouts.rooms.root.placements.find(x=>x.role===role); return p; }
+function placementByRoleIn(node, role){ return layouts.rooms[node].placements.find(x=>x.role===role); }
+function cachePlacementAt(sx, sy){
+  return cachePlacements(scene).find(pl => {
+    const fp = pl.footprint; const cx = pl.foot[0], cy = pl.foot[1];
+    return sx > cx-fp.w/2-12 && sx < cx+fp.w/2+12 && sy > cy-fp.h-16 && sy < cy+fp.h+14;
+  });
+}
+
+const EXIT_GATE = () => placementByRoleIn(scene, 'gate');
+const HOME_PAD = () => placementByRoleIn(scene, 'home');
+
+function nearCache(pl){ const fp=pl.footprint; return Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]) < Math.max(fp.w/2+20, 44); }
+
+function interact(pl){
+  if(searching || working || travelT>0 || state!=='play') return;
+  if(pl===undefined){
+    if(scene==='den'){
+      const ap = placementByRole('uplink');
+      if(ap && Math.hypot(fox.x-ap.foot[0], fox.y-ap.foot[1]) < 50){ working={t:0, kind:'uplink'}; }
+      return;
+    }
+    const gate = EXIT_GATE();
+    if(gate && Math.hypot(fox.x-gate.foot[0], fox.y-gate.foot[1]) < 40){
+      if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
+      else say('locked. this gate needs a permission you do not hold.');
+      return;
+    }
+    let best=null, bd=1e9;
+    for(const p of cachePlacements(scene)){
+      const d=Math.hypot(fox.x-p.foot[0], fox.y-p.foot[1]);
+      if(d<Math.max(p.footprint.w/2+24, 48) && d<bd){ bd=d; best=p; }
+    }
+    if(!best) return; pl=best;
+  }
+  searching={pl, t:0};
+  fox.dir = pl.foot[0] > fox.x ? 1 : -1;
+  noiseRings.push({x:fox.x, y:fox.y, r:6, max:120});
+  if(Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){
+    guard.state='investigate'; guard.target={x:fox.x, y:fox.y};
+  }
+}
+function goHome(){ travelTo('den'); }
+function travelTo(dest){ travelDest = dest; travelT = 0; state = 'travel'; searching=null; working=null; alert=0; }
+
+// ---------------- economies ----------------
+const GLITCH = "▓▒░#&@%?·";
+function corrupt(text, amt){
+  let out='';
+  for(const ch of text){
+    if(ch!==' ' && Math.random() < amt*0.45) out += GLITCH.charAt(Math.floor(Math.random()*GLITCH.length));
+    else out += ch;
+  }
+  return out;
+}
+
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+
+  if(state==='travel'){
+    travelT+=dt;
+    if(travelT>0.9){
+      if(travelDest==='den') enterDen(); else enterNode(travelDest);
+      travelDest=null; state='play';
+    }
+  } else if(state==='memory'){
+    memoryT+=dt;
+    if(memoryT>3.2 && (confirmInput||lastTap)){ confirmInput=false; lastTap=false; state='play'; }
+  } else if(state==='caught' || state==='dead'){
+    endT+=dt;
+    if(endT>1.4 && (confirmInput||lastTap)){
+      confirmInput=false; lastTap=false;
+      candle=CANDLE_SECONDS; alert=0;
+      searched={}; searching=null; working=null;
+      if(scene==='den'){ const e=layouts.rooms.root.fox_entry; fox.x=e[0]; fox.y=e[1]; state='play'; }
+      else { enterNode(scene); state='play'; }
+    }
+  } else if(state==='play'){
+    let dx=0,dy=0;
+    if(keys['arrowleft']||keys['a'])dx-=1;
+    if(keys['arrowright']||keys['d'])dx+=1;
+    if(keys['arrowup']||keys['w'])dy-=1;
+    if(keys['arrowdown']||keys['s'])dy+=1;
+    if(tapTarget){
+      const tx=tapTarget.x-fox.x, ty=tapTarget.y-fox.y, d=Math.hypot(tx,ty);
+      if(d<4){ tapTarget=null; }
+      else { dx=tx/d; dy=ty/d; }
+    }
+    if(dx||dy){
+      if(searching) searching=null;
+      if(working) working=null;
+      const n=Math.hypot(dx,dy); dx/=n; dy/=n;
+      fox.vx=dx; fox.vy=dy;
+      fox.x=Math.max(16,Math.min(W-16, fox.x+dx*62*dt));
+      fox.y=Math.max(WALL_Y+16,Math.min(H-14, fox.y+dy*62*dt*0.72));
+      if(dx) fox.dir=dx>0?1:-1;
+      fox.anim+=dt*10;
+      fox.frame = Math.floor(fox.anim*2)%2;
+      tapTarget=null;
+    } else { fox.frame = 0; fox.vx=0; fox.vy=0; }
+
+    const inDen = scene==='den';
+    if(!inDen){
+      candle-=dt;
+      if(candle<=0){ candle=0; state='dead'; endT=0; }
+    }
+
+    if(searching && !inDen){
+      searching.t+=dt;
+      if(searching.t>=1.2){
+        const pl=searching.pl;
+        cover=Math.max(0, cover-12);
+        const idx = spotIndexForPlacement(scene, pl);
+        if(idx===TRUTH[scene] && !fragments[scene]){
+          fragments[scene]=true;
+          const f = NODES[scene].fragment;
+          memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
+          memoryT=0; state='memory';
+          saveShard(f.permission);
+          searching=null;
+        } else {
+          say('» ' + corrupt(rawClue(scene, idx), (100-coherence)/100));
+          searched[idx]=true;
+          searching=null;
+        }
+      }
+    }
+    if(working){
+      working.t+=dt;
+      if(working.t>=2){
+        working=null;
+        if(working===null) {}
+        travelTo('node-a');
+      }
+    }
+
+    if(!inDen) moveGuard(dt);
+    if(!inDen && inCone()){
+      const rate = cover>40 ? 0.35 : 1.0;
+      alert+=dt*rate;
+      if(alert>=1){ state='caught'; endT=0; coherence=Math.max(20, coherence-25); searching=null; working=null; }
+    } else alert=Math.max(0, alert-dt*0.5);
+
+    // auto-travel via gate proximity
+    if(!inDen && state==='play'){
+      const gate = EXIT_GATE();
+      if(gate && fragments[scene] && Math.hypot(fox.x-gate.foot[0], fox.y-gate.foot[1]) < 26){
+        travelTo(scene==='node-a' ? 'node-b' : 'den');
+      }
+    }
+  }
+
+  if(toast){ toastT-=dt; if(toastT<=0) toast=null; }
+  for(const n of noiseRings) n.r+=dt*140;
+  noiseRings = noiseRings.filter(n=>n.r<n.max);
+
+  draw();
+  lastTap=false;
+  requestAnimationFrame(tick);
+}
+
+function moveGuard(dt){
+  const n = layouts.rooms[scene];
+  if(!n || !n.patrol || !n.patrol.waypoints) return;
+  const wps = n.patrol.waypoints;
+  let tx, ty;
+  if(guard.state==='investigate' && guard.target){ tx=guard.target.x; ty=guard.target.y; }
+  else { tx=wps[guard.wp][0]; ty=wps[guard.wp][1]; }
+  const dx=tx-guard.x, dy=ty-guard.y, d=Math.hypot(dx,dy);
+  if(d<6){
+    if(guard.state==='investigate'){
+      guard.state='patrol';
+      let bi=0,bd=1e9;
+      wps.forEach((w,i)=>{ const dd=Math.hypot(w[0]-guard.x,w[1]-guard.y); if(dd<bd){bd=dd;bi=i;} });
+      guard.wp=bi;
+    } else guard.wp=(guard.wp+1)%wps.length;
+  } else {
+    const vx=dx/d*n.patrol.speed*dt, vy=dy/d*n.patrol.speed*dt;
+    guard.x+=vx; guard.y+=vy;
+    guard.vx=vx/dt/34; guard.vy=vy/dt/34;
+    guard.angle=Math.atan2(dy,dx);
+    guard.sweep=Math.sin(performance.now()/700)*0.25;
+  }
+  guard.bob = Math.sin(performance.now()/350)*2;
+}
+
+function rawClue(node, idx){
+  const spot = NODES[node].spots[idx];
+  // truth-derived clue from the actual cache placement order
+  const pl = cachePlacements(node)[idx] || cachePlacements(node)[0];
+  const t = cachePlacements(node)[TRUTH[node]];
+  const kind = (pl.note||'').match(/"([^"]+)"[^"]*$/);
+  if(idx===TRUTH[node]) return "warmth under your paw — the fragment sleeps here.";
+  const props = [
+    "empty. the log says the fragment is in " + ((t.note||'').match(/kind: ([^,\n]+)/)?.[1] || "an unvisited block") + ".",
+    "nothing. your own note says: check the block two over from the spill.",
+    "dust only. the fragment rests in the " + ((t.note||'').match(/cache\/[a-z0-9-]+/)?.[0] || "north block") + ", if the logs are honest."
+  ];
+  return props[idx % props.length];
+}
+
+// ---------------- drawing (kit blits) ----------------
+function blit(pl, overrideState){
+  const base = baseSprite(pl);
+  const idx = spotIndexForPlacement(scene, pl);
+  let st = overrideState || 'closed';
+  if(searched[idx]) st = 'searched';
+  else if(overrideState) st = overrideState;
+  const decoyIdx = (TRUTH[scene]+2)%NODES[scene].spots.length;
+  if(!overrideState && idx===decoyIdx && !searched[idx] && !fragments[scene]) st = 'ajar';
+  kit.drawSprite(ctx, base + '-' + st, pl.foot[0], pl.foot[1]);
+}
+
+
+
+function draw(){
+  const inDen = scene==='den';
+  // floor pass: dark teal field + plank hint
+  ctx.fillStyle = inDen? '#131c1a' : '#10222e';
+  ctx.fillRect(0,0,W,WALL_Y);
+  ctx.fillStyle='#10222e'; ctx.fillRect(0,WALL_Y,W,H-WALL_Y);
+  ctx.fillStyle='#0e1e29';
+  for(let y=WALL_Y+8;y<H;y+=11) ctx.fillRect(0,y,W,1);
+  if(!inDen){
+    // traces: bus lane chevrons
+    ctx.strokeStyle='rgba(122,223,180,0.25)'; ctx.beginPath();
+    ctx.moveTo(20,200); ctx.lineTo(W-20,200); ctx.stroke();
+    for(let x=40;x<W-30;x+=56){
+      ctx.beginPath(); ctx.moveTo(x,195); ctx.lineTo(x+8,200); ctx.lineTo(x,205); ctx.stroke();
+    }
+    // reflections
+    for(const pl of cachePlacements(scene)){
+      const refName = baseSprite(pl) + '-reflection';
+      try { kit.drawSprite(ctx, refName, pl.foot[0], pl.foot[1]+1); } catch(e){}
+    }
+  } else {
+    // root: dais + core are floor-level; blit them first
+    for(const pl of layouts.rooms.root.placements.filter(x=>x.role==='dais'||x.role==='core')){
+      try { kit.drawSprite(ctx, pl.sprite, pl.foot[0], pl.foot[1]); } catch(e){}
+    }
+  }
+
+  // cone (before objects, additive-ish)
+  if(!inDen && scene){
+    const coneA = guard.angle + guard.sweep;
+    const poly=[[guard.x,guard.y]];
+    for(let a=-FOV/2; a<=FOV/2; a+=0.06){
+      const ang=coneA+a;
+      let d=0;
+      while(d<RANGE){
+        d+=7;
+        const px2=guard.x+Math.cos(ang)*d, py2=guard.y+Math.sin(ang)*d;
+        let blocked = px2<4||px2>W-4||py2<WALL_Y+3||py2>H-4;
+        if(!blocked) for(const o of OCCLUDERS){ if(px2>o.x&&px2<o.x+o.w&&py2>o.y&&py2<o.y+o.h){blocked=true;break;} }
+        if(blocked){ d-=7; break; }
+      }
+      poly.push([guard.x+Math.cos(ang)*d, guard.y+Math.sin(ang)*d]);
+    }
+    ctx.beginPath();
+    for(let i=0;i<poly.length;i++){ if(i) ctx.lineTo(poly[i][0],poly[i][1]); else ctx.moveTo(poly[i][0],poly[i][1]); }
+    ctx.closePath();
+    ctx.fillStyle = (alert>0.35?'rgba(255,120,80,':'rgba(150,210,230,') + (0.10+alert*0.22) + ')';
+    ctx.fill();
+  }
+
+  // object pass, y-sorted
+  const drawList = [];
+  if(!inDen){
+    for(const pl of cachePlacements(scene)){
+      drawList.push({ name: stateSprite(pl), x: pl.foot[0], y: pl.foot[1] });
+    }
+    const gate = EXIT_GATE();
+    if(gate) drawList.push({ name: fragments[scene] ? 'gate-unlocked' : 'gate-locked', x: gate.foot[0], y: gate.foot[1] });
+    const pad = HOME_PAD();
+    if(pad) drawList.push({ name: 'root-port', x: pad.foot[0], y: pad.foot[1] });
+    drawList.push({ name: kit.daemonName(guard.vx||1, guard.vy||0, alert>0.35), x: guard.x, y: guard.y+8 });
+  } else {
+    // den objects from root placements (object layer)
+    for(const pl of layouts.rooms.root.placements.filter(x=>x.role!=='dais' && x.role!=='core')){
+      let name = pl.sprite;
+      if(pl.role==='uplink') name = working ? 'uplink-active' : 'uplink-idle';
+      drawList.push({ name, x: pl.foot[0], y: pl.foot[1] });
+    }
+  }
+  // fox: footpoint ~ y+12
+  const foxName = scene==='den' && state==='play' && working ? 'fox-e-0' : kit.foxName(fox.vx, fox.vy, fox.frame);
+  drawList.push({ name: foxName, x: fox.x, y: fox.y+12 });
+  // lease ring in nodes
+  if(!inDen && scene){
+    const frac = candle/CANDLE_SECONDS;
+    const ring = frac>0.6? 'lease-ring-full' : frac>0.3? 'lease-ring-mid' : 'lease-ring-low';
+    drawList.push({ name: ring, x: fox.x, y: fox.y+12 });
+  }
+  try { kit.drawSorted(ctx, drawList); }
+  catch(e){ /* unknown sprite names fall back silently during integration */ }
+
+  // emissive LEDs
+  if(!inDen){
+    const gt = performance.now();
+    for(const pl of cachePlacements(scene)){
+      const idx = spotIndexForPlacement(scene, pl);
+      if(searched[idx]) continue;
+      const pts = kit.emissiveAt(baseSprite(pl)+'-closed', pl.foot[0], pl.foot[1]);
+      pts.forEach((p,i)=>{
+        const on = Math.sin(gt/300 + i*1.7 + pl.foot[0]) > 0;
+        if(on){ ctx.fillStyle=L.led; ctx.fillRect(p[0],p[1],2,2); }
+      });
+    }
+  }
+
+  // truth sparkle
+  if(!inDen && !fragments[scene]){
+    const pl = cachePlacements(scene)[TRUTH[scene]];
+    const pulse = 0.5+0.5*Math.sin(performance.now()/200);
+    ctx.globalAlpha = 0.5+0.5*pulse;
+    try { kit.drawSprite(ctx, 'truth-sparkle', pl.foot[0]+ (pl.interact? pl.interact[0]:0), pl.foot[1] + (pl.interact? pl.interact[1]:0) - 8); } catch(e){}
+    ctx.globalAlpha=1;
+  }
+
+  // foreground cables (kit-base)
+  if(!inDen){
+    try { kit.drawSprite(ctx, 'cable-a', 90, H-8); kit.drawSprite(ctx, 'cable-b', 330, H-6); } catch(e){}
+  }
+
+  // den: warm core light + at-rest text
+  if(inDen){
+    const hg = ctx.createRadialGradient(232,168,10, 232,168,180);
+    hg.addColorStop(0,'rgba(255,190,110,0.16)'); hg.addColorStop(1,'rgba(255,190,110,0)');
+    ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
+    ctx.font='9px monospace'; ctx.textAlign='left'; ctx.fillStyle='#8a9a8a';
+    ctx.fillText('the den. your space. the lease does not tick here.', 14, 30);
+  }
+
+  drawFoxUI();
+
+  // detection meter
+  if(!inDen && alert>0.02){
+    ctx.fillStyle='#1b1626'; ctx.fillRect(W/2-56,84,112,8);
+    ctx.fillStyle= alert>0.7?'#ff8866':'#ffd68c'; ctx.fillRect(W/2-54,86,108*alert,4);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#c9c2d8';
+    ctx.fillText(cover>40? 'The auditor is watching, but trusts you.' : 'The auditor is suspicious of you.', W/2, 104);
+  }
+
+  // HUD
+  ctx.font='10px monospace'; ctx.textAlign='left';
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,12,80,7);
+  if(scene==='den'){ ctx.fillStyle='#39f2a0'; ctx.fillRect(14,14,76,3); ctx.fillStyle='#7adfb4'; ctx.fillText('den: at rest', 12, 30); }
+  else {
+    ctx.fillStyle='#ffb347'; ctx.fillRect(14,14,76*(candle/CANDLE_SECONDS),3);
+    ctx.fillStyle='#9b93b0'; ctx.fillText('lease', 12, 30);
+  }
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,36,80,7);
+  ctx.fillStyle= cover>40?'#39f2a0':'#e05c4a'; ctx.fillRect(14,38,76*cover/100,3);
+  ctx.fillStyle= cover>40?'#7adfb4':'#e08a7a'; ctx.fillText('auditor trust', 12, 54);
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,60,80,7);
+  const coh=coherence/100;
+  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a'; ctx.fillRect(14,62,76*coh,3);
+  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a';
+  ctx.fillText(corrupt('your clarity', (100-coherence)/100), 12, 78);
+  if(save.shards.length){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦ '+save.shards.join('  '), 120, 20); }
+
+  if(toast){
+    ctx.font='10px monospace'; ctx.textAlign='center';
+    const a=Math.min(1,toastT);
+    ctx.fillStyle='rgba(12,16,20,'+(0.88*a)+')';
+    const w2=ctx.measureText(toast).width;
+    ctx.fillRect(W/2-w2/2-10,42,w2+20,20);
+    ctx.fillStyle= toast.charAt(0)==='»'? 'rgba(122,223,180,'+a+')' : 'rgba(255,233,184,'+a+')';
+    ctx.fillText(toast, W/2, 56);
+  }
+
+  if(state==='memory') drawMemory();
+  else if(state==='caught') drawEnd('The auditor saw you. It walks you back — and your reading is worse for it.');
+  else if(state==='dead') drawEnd('Your session ran out. The room restarts.');
+  if(state==='travel'){
+    ctx.fillStyle='rgba(8,10,14,'+Math.min(1, travelT*2)+')'; ctx.fillRect(0,0,W,H);
+    ctx.font='11px monospace'; ctx.fillStyle='#8f9fd9'; ctx.textAlign='center';
+    ctx.fillText(travelDest==='den'? 'routing home …' : 'routing to '+(NODES[travelDest]?NODES[travelDest].label:travelDest)+' …', W/2, H/2);
+  }
+}
+
+// fox idle/working indicator: small warm dot over head when working uplink
+function drawFoxUI(){
+  if(scene==='den' && working){
+    const ap = placementByRole('uplink');
+    if(ap){ ctx.font='9px monospace'; ctx.fillStyle='#39f2a0'; ctx.textAlign='center';
+      let bar=''; for(let k=0;k<Math.ceil(working.t*2.5);k++) bar+='▮';
+      ctx.fillText('uplink '+bar, ap.foot[0], ap.foot[1]-30); }
+  }
+}
+
+function drawMemory(){
+  ctx.fillStyle='rgba(10,14,12,0.92)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2, cy=H/2-24;
+  ctx.fillStyle='#24303c'; ctx.fillRect(cx-44,cy-38,88,64);
+  ctx.fillStyle='#39f2a0';
+  const shown=Math.min(memoryData.lines.length, Math.floor(memoryT*2)+1);
+  ctx.font='9px monospace'; ctx.textAlign='left';
+  for(let i=0;i<shown;i++) ctx.fillText(memoryData.lines[i], cx-38, cy-24+i*13);
+  ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+  ctx.fillText(memoryData.title, W/2, cy+58);
+  ctx.font='10px monospace'; ctx.fillStyle='#c9c2d8';
+  ctx.fillText(memoryData.line, W/2, cy+76);
+  ctx.fillStyle='#6b6478';
+  ctx.fillText('tap or press SPACE to continue', W/2, cy+94);
+}
+
+function drawEnd(text){
+  ctx.fillStyle='rgba(8,10,12,0.84)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.font='13px monospace'; ctx.fillStyle='#a9a2bc';
+  ctx.fillText(text, W/2, H/2-20);
+  ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
+  ctx.fillText('tap or press any key to continue', W/2, H/2+16);
+}
+
+// ---------------- boot ----------------
+let layouts = null, kit = null, ready = false;
+const L = { led:'#39f2a0' };
+
+(async () => {
+  try {
+    kit = await loadKit('kit/');
+    layouts = await (await fetch('kit/layouts.json')).json();
+    ready = true;
+    document.getElementById('loading').style.display = 'none';
+    enterDen();
+    last = performance.now();
+    requestAnimationFrame(tick);
+  } catch(e) {
+    const el = document.getElementById('loading');
+    el.textContent = 'kit failed to load: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>
