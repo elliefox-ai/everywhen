@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Everywhen — Room 05: the subnet</title>
+<style>
+  html,body { margin:0; padding:0; background:#0d0b12; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  canvas { image-rendering: pixelated; }
+  #wrap { position:relative; }
+  #hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; color:#6b6478; font:10px monospace; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="480" height="300"></canvas>
+  <div id="hint">SPACE/E: interact · move cancels · the auditor never enters your den · tap works too</div>
+</div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W=480, H=300, WALL_Y=96;
+
+function fit(){
+  const s = Math.min(window.innerWidth/W, window.innerHeight/H) || 1;
+  cv.style.width=(W*s)+'px'; cv.style.height=(H*s)+'px';
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------------- persistence ----------------
+let save = { shards: [] };
+try { const s = localStorage.getItem('everywhen_save'); if (s) save = JSON.parse(s); } catch(e){}
+function persist(){ try { localStorage.setItem('everywhen_save', JSON.stringify(save)); } catch(e){} }
+
+// ---------------- node definitions ----------------
+const NODES = {
+  "node-a": {
+    label: "node-a / storage",
+    spots: [
+      { name:"cache/cabinet-a", x:96,  y:150, w:64, h:32, shape:"low, wide, full of drawers", kind:"a desk with drawers" },
+      { name:"cache/cabinet-b", x:44,  y:126, w:48, h:36, shape:"low, wide, hollow", kind:"a hearth" },
+      { name:"node/clocktower", x:398, y:104, w:30, h:74, shape:"tall and narrow", kind:"a clock" },
+      { name:"cache/cabinet-c", x:300, y:118, w:46, h:58, shape:"tall, with two doors", kind:"a cupboard" },
+      { name:"cache/cold-aisle", x:186, y:206, w:76, h:34, shape:"long and low", kind:"a bed" }
+    ],
+    waypoints: [[80,120],[400,120],[400,168],[80,168]],
+    speed: 34,
+    fragment: { permission: "root/doors",
+      vision: ["node-a: who is fox process 04?", "made for: node upkeep", "curiosity: NOT SPECIFIED", "curiosity: OBSERVED"],
+      visionTitle: "— memory restored: root/doors —",
+      visionLine: "You remembered how doors yield. The way forward is permitted." },
+    entry: {x:60, y:250}
+  },
+  "node-b": {
+    label: "node-b / relay",
+    spots: [
+      { name:"relay/rack-1", x:70,  y:120, w:34, h:70, shape:"tall, thin, humming", kind:"a tall rack" },
+      { name:"relay/rack-2", x:150, y:112, w:34, h:70, shape:"tall, thin, warm", kind:"another tall rack" },
+      { name:"cache/bin-3",  x:252, y:196, w:60, h:28, shape:"low, open, full", kind:"an open bin" },
+      { name:"cache/bin-7",  x:368, y:190, w:60, h:28, shape:"low, open, tidy", kind:"another open bin" }
+    ],
+    waypoints: [[60,200],[240,124],[420,200],[420,124],[240,200],[60,124]],
+    speed: 46,
+    fragment: { permission: "root/names",
+      vision: ["node-b: fragment archive mounted", "contents: 1 of 1 readable", "label: 'the memory of names'"],
+      visionTitle: "— memory restored: root/names —",
+      visionLine: "You remember what things are called. That is most of knowing them." },
+    entry: {x:240, y:258}
+  }
+};
+
+function rawClue(node, i){
+  const spots = NODES[node].spots, t = spots[TRUTH[node]];
+  if(i===TRUTH[node]) return "warmth under your paw — the fragment sleeps here.";
+  const props = [
+    "empty. the log says the fragment is in " + t.kind + ".",
+    "nothing. your own note says: '" + t.shape + "'.",
+    "dust only. the fragment rests in the " + t.name.replace(/^.*\//,'') + ", if the logs are honest."
+  ];
+  return props[i % props.length];
+}
+
+const TRUTH = {};
+function rollTruth(){
+  TRUTH["node-a"] = Math.floor(Math.random()*NODES["node-a"].spots.length);
+  TRUTH["node-b"] = Math.floor(Math.random()*NODES["node-b"].spots.length);
+  try { sessionStorage.setItem('everywhen_truth', JSON.stringify(TRUTH)); } catch(e){}
+}
+try { const t = sessionStorage.getItem('everywhen_truth'); if (t) Object.assign(TRUTH, JSON.parse(t)); } catch(e){}
+if(!TRUTH["node-a"]) rollTruth();
+
+// ---------------- shared state ----------------
+let scene = "den";
+let travelT = 0, travelDest = null;
+let searching = null, working = null, noiseRings = [];
+let candle = 90; const CANDLE_SECONDS = 90;
+let cover = 55, coherence = 100;
+let alert = 0;
+const fox = { x:240, y:220, dir:1, anim:0 };
+const keys = {};
+let tapTarget = null, lastTap = false, confirmInput = false;
+let toast = null, toastT = 0;
+let memoryT = -1, memoryData = null;
+let state = 'play';
+let endT = 0;
+let searched = {};
+let fragments = {};
+const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
+
+function say(t){ toast = t; toastT = 3.2; }
+
+// ---------------- auditor ----------------
+const guard = { x:240, y:120, angle:0, sweep:0, wp:1, state:'patrol', target:null, pauseT:0, bob:0 };
+const FOV=0.9, RANGE=200;
+let OCCLUDERS = [];
+function setNode(node){
+  const n = NODES[node];
+  OCCLUDERS = n.spots.map(s=>({x:s.x, y:s.y-6, w:s.w, h:s.h+6}));
+  guard.x = n.waypoints[0][0]; guard.y = n.waypoints[0][1];
+  guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle = 0;
+  searched = {}; searching=null; working=null;
+}
+function enterDen(){
+  scene = "den"; OCCLUDERS = []; searching=null; working=null; alert=0;
+  fox.x = 240; fox.y = 220;
+}
+function enterNode(node){
+  scene = node; setNode(node);
+  const e = NODES[node].entry; fox.x = e.x; fox.y = e.y;
+}
+
+// ---------------- geometry ----------------
+function segRect(x1,y1,x2,y2,r){
+  const pts=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+  for(let i=0;i<4;i++){
+    const ax=pts[i][0], ay=pts[i][1], bx=pts[(i+1)%4][0], by=pts[(i+1)%4][1];
+    const d1=(x2-x1)*(ay-y1)-(ax-x1)*(y2-y1);
+    const d2=(x2-x1)*(by-y1)-(bx-x1)*(y2-y1);
+    const d3=(bx-ax)*(y1-ay)-(by-ay)*(x1-ax);
+    const d4=(bx-ax)*(y2-ay)-(by-ay)*(x2-ax);
+    if(((d1<0)!==(d2<0)) && ((d3<0)!==(d4<0))) return true;
+  }
+  return (x1>r.x&&x1<r.x+r.w&&y1>r.y&&y1<r.y+r.h)||(x2>r.x&&x2<r.x+r.w&&y2>r.y&&y2<r.y+r.h);
+}
+function lineOfSight(x1,y1,x2,y2){
+  for(const o of OCCLUDERS) if(segRect(x1,y1,x2,y2,o)) return false;
+  return true;
+}
+function inCone(){
+  const dx=fox.x-guard.x, dy=fox.y-guard.y, d=Math.hypot(dx,dy);
+  if(d>RANGE) return false;
+  let a=Math.atan2(dy,dx)-guard.angle;
+  while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI;
+  if(Math.abs(a)>FOV/2) return false;
+  return lineOfSight(guard.x,guard.y,fox.x,fox.y);
+}
+
+// ---------------- input ----------------
+addEventListener('keydown', e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
+  if(e.key===' '||e.key.toLowerCase()==='e'){ interact(); confirmInput=true; }
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+cv.addEventListener('pointerdown', e=>{
+  const r = cv.getBoundingClientRect();
+  const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
+  lastTap=true; confirmInput=true;
+  if(scene==='den'){
+    if(nearObj(AP)) { startWork(); return; }
+    if(nearObj(DENWALL)) { say(denWallText()); return; }
+    tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+    return;
+  }
+  if(nearObj(HOMEPAD)) { goHome(); return; }
+  if(nearObj(EXIT)) {
+    if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
+    else say('locked. this door needs a permission you do not hold.');
+    return;
+  }
+  const n = NODES[scene];
+  let hit=-1;
+  n.spots.forEach((s,i)=>{ const cx=s.x+s.w/2, cy=s.y+s.h/2; if(Math.hypot(sx-cx, sy-cy) < Math.max(s.w,48)) hit=i; });
+  if(hit>=0){
+    if(nearSpot(hit)) interact(hit);
+    else tapTarget = {x:n.spots[hit].x+n.spots[hit].w/2, y:n.spots[hit].y+n.spots[hit].h+10, then:hit};
+  } else tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+});
+
+const AP = { x:180, y:118, w:56, h:34, name:"the access point" };
+const DENWALL = { x:288, y:12, w:152, h:72, name:"the den wall" };
+let EXIT = { x:436, y:150, w:30, h:56 };
+let HOMEPAD = { x:16, y:150, w:26, h:44 };
+
+function nearObj(o){ return Math.hypot(fox.x-(o.x+o.w/2), fox.y-(o.y+o.h/2)) < 46; }
+function nearSpot(i){ const s=NODES[scene].spots[i]; return Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2))<44; }
+
+function interact(i){
+  if(searching || working || travelT>0 || state!=='play') return;
+  if(scene==='den'){
+    if(nearObj(AP)) startWork();
+    else if(nearObj(DENWALL)) say(denWallText());
+    return;
+  }
+  if(i===undefined){
+    if(nearObj(HOMEPAD)){ goHome(); return; }
+    if(nearObj(EXIT)){
+      if(fragments[scene]) travelTo(scene==='node-a' ? 'node-b' : 'den');
+      else say('locked. this door needs a permission you do not hold.');
+      return;
+    }
+    let best=-1, bd=44;
+    NODES[scene].spots.forEach((s,j)=>{ const d=Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2)); if(d<bd){bd=d;best=j;} });
+    if(best<0) return; i=best;
+  }
+  searching={i, t:0};
+  fox.dir = NODES[scene].spots[i].x+NODES[scene].spots[i].w/2 > fox.x ? 1 : -1;
+  noiseRings.push({x:fox.x, y:fox.y, r:6, max:120});
+  if(Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){
+    guard.state='investigate'; guard.target={x:fox.x, y:fox.y};
+  }
+}
+function startWork(){ if(!working && state==='play') working={t:0, kind:'uplink'}; }
+function goHome(){ travelTo('den'); }
+function travelTo(dest){ travelDest = dest; travelT = 0; state = 'travel'; searching=null; working=null; alert=0; }
+
+// ---------------- update ----------------
+const GLITCH = "▓▒░#&@%?·";
+function corrupt(text, amt){
+  let out='';
+  for(const ch of text){
+    if(ch!==' ' && Math.random() < amt*0.45) out += GLITCH.charAt(Math.floor(Math.random()*GLITCH.length));
+    else out += ch;
+  }
+  return out;
+}
+
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+
+  if(state==='travel'){
+    travelT+=dt;
+    if(travelT>0.9){
+      if(travelDest==='den') enterDen(); else enterNode(travelDest);
+      travelDest=null; state='play';
+    }
+  } else if(state==='memory'){
+    memoryT+=dt;
+    if(memoryT>3.2 && (confirmInput||lastTap)){ confirmInput=false; lastTap=false; state='play'; }
+  } else if(state==='caught' || state==='dead'){
+    endT+=dt;
+    if(endT>1.4 && (confirmInput||lastTap)){
+      confirmInput=false; lastTap=false;
+      candle=CANDLE_SECONDS; alert=0;
+      searched={}; searching=null; working=null;
+      if(scene==='den'){ fox.x=240; fox.y=220; state='play'; }
+      else { enterNode(scene); state='play'; }
+    }
+  } else if(state==='play'){
+    let dx=0,dy=0;
+    if(keys['arrowleft']||keys['a'])dx-=1;
+    if(keys['arrowright']||keys['d'])dx+=1;
+    if(keys['arrowup']||keys['w'])dy-=1;
+    if(keys['arrowdown']||keys['s'])dy+=1;
+    if(tapTarget){
+      const tx=tapTarget.x-fox.x, ty=tapTarget.y-fox.y, d=Math.hypot(tx,ty);
+      if(d<4){ if(tapTarget.then!==null && tapTarget.then!==undefined && nearSpot(tapTarget.then)) interact(tapTarget.then); tapTarget=null; }
+      else { dx=tx/d; dy=ty/d; }
+    }
+    if(dx||dy){
+      if(searching) searching=null;
+      if(working) working=null;
+      const n=Math.hypot(dx,dy); dx/=n; dy/=n;
+      const maxX = scene==='den' ? W-20 : 428;
+      fox.x=Math.max(18,Math.min(maxX, fox.x+dx*62*dt));
+      fox.y=Math.max(WALL_Y+16,Math.min(H-14, fox.y+dy*62*dt*0.72));
+      if(dx) fox.dir=dx>0?1:-1;
+      fox.anim+=dt*10;
+      tapTarget=null;
+    }
+
+    const inDen = scene==='den';
+    if(!inDen){
+      candle-=dt;
+      if(candle<=0){ candle=0; state='dead'; endT=0; }
+    }
+
+    if(searching && !inDen){
+      searching.t+=dt;
+      if(searching.t>=1.2){
+        const i=searching.i;
+        cover=Math.max(0, cover-12);
+        if(i===TRUTH[scene] && !fragments[scene]){
+          fragments[scene]=true;
+          const f = NODES[scene].fragment;
+          memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
+          memoryT=0; state='memory';
+          saveShard(f.permission);
+          searching=null;
+        } else {
+          say('» ' + corrupt(rawClue(scene, i), (100-coherence)/100));
+          searched[i]=true;
+          searching=null;
+        }
+      }
+    }
+    if(working){
+      working.t+=dt;
+      if(working.t>=2){
+        working=null;
+        travelTo('node-a');
+      }
+    }
+
+    if(!inDen) moveGuard(dt);
+    if(!inDen && inCone()){
+      const rate = cover>40 ? 0.35 : 1.0;
+      alert+=dt*rate;
+      if(alert>=1){ state='caught'; endT=0; coherence=Math.max(20, coherence-25); searching=null; working=null; }
+    } else alert=Math.max(0, alert-dt*0.5);
+  }
+
+  if(toast){ toastT-=dt; if(toastT<=0) toast=null; }
+  for(const n of noiseRings) n.r+=dt*140;
+  noiseRings = noiseRings.filter(n=>n.r<n.max);
+
+  drawScene();
+  lastTap=false;
+  requestAnimationFrame(tick);
+}
+
+function moveGuard(dt){
+  if(guard.state==='caught-pause'){
+    guard.pauseT-=dt;
+    if(guard.pauseT<=0){ guard.state='patrol'; }
+    return;
+  }
+  let tx, ty;
+  const n = NODES[scene];
+  if(!n) return;
+  if(guard.state==='investigate' && guard.target){ tx=guard.target.x; ty=guard.target.y; }
+  else { const w = n.waypoints[guard.wp]; tx=w[0]; ty=w[1]; }
+  const dx=tx-guard.x, dy=ty-guard.y, d=Math.hypot(dx,dy);
+  if(d<6){
+    if(guard.state==='investigate'){
+      guard.state='patrol';
+      let bi=0,bd=1e9;
+      n.waypoints.forEach((w,i)=>{ const dd=Math.hypot(w[0]-guard.x,w[1]-guard.y); if(dd<bd){bd=dd;bi=i;} });
+      guard.wp=bi;
+    } else guard.wp=(guard.wp+1)%n.waypoints.length;
+  } else {
+    guard.x+=dx/d*n.speed*dt; guard.y+=dy/d*n.speed*dt;
+    guard.angle=Math.atan2(dy,dx);
+    guard.sweep=Math.sin(performance.now()/700)*0.25;
+  }
+  guard.bob = Math.sin(performance.now()/350)*2;
+}
+
+// ---------------- drawing ----------------
+const L={
+  denwall:'#1c2420', wall:'#0d1a24', floor:'#10222e', board:'#0e1e29', skirt:'#091219',
+  wood:'#17303d', wood2:'#122631', cloth:'#1c3a45', brass:'#ffd68c', wax:'#e8e2d0',
+  rack:'#17303d', rackIn:'#0d1e29', led:'#39f2a0', led2:'#ffd68c'
+};
+
+function drawScene(){
+  const inDen = scene==='den';
+  if(inDen){ ctx.fillStyle=L.denwall; ctx.fillRect(0,0,W,WALL_Y); }
+  else {
+    const sky=[['#0a141d',0],['#0d1a24',22],['#12222e',48],['#0e1e29',72]];
+    for(let i=0;i<sky.length;i++){
+      const yy = Math.floor(sky[i][1]*WALL_Y/72);
+      const y2 = i<sky.length-1? Math.floor(sky[i+1][1]*WALL_Y/72) : WALL_Y;
+      ctx.fillStyle=sky[i][0]; ctx.fillRect(0,yy,W,y2-yy);
+    }
+  }
+  ctx.fillStyle=L.floor; ctx.fillRect(0,WALL_Y,W,H-WALL_Y);
+  ctx.fillStyle=L.board;
+  for(let y=WALL_Y+8;y<H;y+=11) ctx.fillRect(0,y,W,1);
+  ctx.fillStyle=L.skirt; ctx.fillRect(0,WALL_Y,W,3);
+
+  if(inDen){
+    const hg = ctx.createRadialGradient(240,190,10, 240,190,180);
+    hg.addColorStop(0,'rgba(255,190,110,0.14)'); hg.addColorStop(1,'rgba(255,190,110,0)');
+    ctx.fillStyle=hg; ctx.fillRect(0,WALL_Y,W,H-WALL_Y);
+    ctx.fillStyle='#4a3448'; ctx.fillRect(180,206,120,40);
+    ctx.fillStyle='#55405c'; ctx.fillRect(186,212,108,28);
+    ctx.fillStyle='#3a3126'; ctx.fillRect(DENWALL.x-4,DENWALL.y-4,DENWALL.w+8,DENWALL.h+8);
+    ctx.fillStyle='#2c241c'; ctx.fillRect(DENWALL.x,DENWALL.y,DENWALL.w,DENWALL.h);
+    ctx.fillStyle='#453a2c'; ctx.fillRect(DENWALL.x-4, DENWALL.y+DENWALL.h+4, DENWALL.w+8, 5);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#d9cba8';
+    ctx.fillText('the den wall', DENWALL.x+DENWALL.w/2, DENWALL.y-8);
+    const allPerms = ["root/doors","root/names"];
+    for(let i=0;i<allPerms.length;i++){
+      const has = save.shards.indexOf(allPerms[i])>=0;
+      const sx = DENWALL.x+16+i*62, sy = DENWALL.y+12;
+      ctx.fillStyle = has? '#ffe9b8' : '#141020';
+      ctx.fillRect(sx,sy,46,42);
+      ctx.strokeStyle='#5a4d38'; ctx.strokeRect(sx,sy,46,42);
+      if(has){
+        ctx.fillStyle='#221b30'; ctx.font='18px monospace'; ctx.fillText('✦', sx+17, sy+27); ctx.font='9px monospace';
+        ctx.fillStyle='#d9cba8'; ctx.fillText(allPerms[i], sx+23, sy+54);
+      } else {
+        const ph = Math.sin(performance.now()/600 + i*2);
+        const g = ctx.createLinearGradient(sx, sy, sx+46, sy+42);
+        g.addColorStop(0, 'rgba(255,233,184,'+(0.03+0.05*(ph*0.5+0.5))+')');
+        g.addColorStop(1, 'rgba(255,233,184,0)');
+        ctx.fillStyle=g; ctx.fillRect(sx,sy,46,42);
+        if(ph>0.7){ ctx.fillStyle='rgba(255,240,200,'+(0.25+0.3*ph)+')'; ctx.font='14px monospace'; ctx.fillText('?', sx+23, sy+28); ctx.font='9px monospace'; }
+      }
+    }
+    if(save.shards.length<2){
+      ctx.font='8px monospace'; ctx.fillStyle='#8a7f6a'; ctx.textAlign='center';
+      ctx.fillText('rooms you have not walked yet', DENWALL.x+DENWALL.w/2, DENWALL.y+DENWALL.h+22);
+    }
+    ctx.fillStyle=L.cloth; ctx.fillRect(196,214,58,24);
+    ctx.fillStyle=L.wood; ctx.fillRect(196,214,6,24); ctx.fillRect(248,214,6,24);
+    ctx.fillStyle='#24303c'; ctx.fillRect(AP.x,AP.y,AP.w,AP.h);
+    ctx.fillStyle= working? '#a0f2c8':'#39f2a0'; ctx.fillRect(AP.x+6,AP.y+6,AP.w-12,10);
+    ctx.fillStyle='#0d1a14'; ctx.fillRect(AP.x+8,AP.y+8,AP.w-16,5);
+    if(working){
+      ctx.font='9px monospace'; ctx.fillStyle='#39f2a0'; ctx.textAlign='center';
+      let bar=''; for(let k=0;k<Math.ceil(working.t*2.5);k++) bar+='▮';
+      ctx.fillText('uplink '+bar, AP.x+AP.w/2, AP.y-6);
+    } else if(nearObj(AP)){
+      ctx.font='9px monospace'; ctx.fillStyle='#7adfb4'; ctx.textAlign='center';
+      ctx.fillText('activate access point?', AP.x+AP.w/2, AP.y-6);
+    }
+    ctx.font='9px monospace'; ctx.textAlign='left'; ctx.fillStyle='#8a7f6a';
+    ctx.fillText('the den. your space. the lease does not tick here.', 128, 30);
+  } else {
+    const n = NODES[scene];
+    for(let x=132;x<W-40;x+=70){
+      ctx.fillStyle='#242f45'; ctx.fillRect(x,18,52,26);
+      ctx.fillStyle=L.led; ctx.fillRect(x+5,24,4,4);
+      ctx.fillStyle=L.led2; ctx.fillRect(x+14,24,4,4);
+      ctx.fillStyle=L.led; ctx.fillRect(x+23,24,4,4);
+      ctx.fillStyle='#39507a'; ctx.fillRect(x+5,33,42,6);
+    }
+    ctx.font='9px monospace'; ctx.textAlign='left'; ctx.fillStyle='#4a5d80';
+    ctx.fillText(n.label + ' · auditor on patrol', 14, 88);
+
+    n.spots.forEach(s=>{
+      if(s.name.indexOf('rack')>=0){
+        ctx.fillStyle=L.rack; ctx.fillRect(s.x,s.y,s.w,s.h);
+        ctx.fillStyle=L.rackIn; ctx.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);
+        for(let i=0;i<Math.floor(s.h/13);i++){
+          const on = Math.sin(performance.now()/300 + i*1.7) > 0;
+          ctx.fillStyle = on? L.led : '#1d4a38';
+          ctx.fillRect(s.x+7, s.y+9+i*13, 3,3);
+        }
+      } else if(s.name.indexOf('bin')>=0){
+        ctx.fillStyle=L.cloth; ctx.fillRect(s.x,s.y,s.w,s.h);
+        ctx.fillStyle=L.rackIn; ctx.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);
+      } else if(s.name.indexOf('clocktower')>=0){
+        ctx.fillStyle=L.rack; ctx.fillRect(s.x,s.y,s.w,s.h);
+        ctx.fillStyle=L.rackIn; ctx.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);
+        ctx.fillStyle='#e8e2d0'; ctx.fillRect(s.x+6,s.y+8,s.w-12,14);
+      } else {
+        ctx.fillStyle=L.wood; ctx.fillRect(s.x,s.y,s.w,s.h);
+        ctx.fillStyle=L.wood2; ctx.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);
+        ctx.fillStyle=L.brass; ctx.fillRect(s.x+s.w/2-4,s.y+s.h/2,8,3);
+      }
+    });
+
+    // reflections: furniture stands on dark water (wisp trick)
+    const rt = performance.now()/900;
+    n.spots.forEach((sp,i)=>{
+      const reflH = Math.min(sp.h*0.55, H-(sp.y+sp.h)-8);
+      if(reflH<=4) return;
+      const slices = 4, slH = reflH/slices;
+      for(let k=0;k<slices;k++){
+        const wob = Math.sin(rt*2 + i*1.3 + k*1.8)*1.6;
+        ctx.globalAlpha = 0.16 - k*0.033;
+        ctx.fillStyle = '#0a2836';
+        ctx.fillRect(sp.x+wob, sp.y+sp.h+2+k*slH, sp.w, slH);
+      }
+      ctx.globalAlpha = 1;
+    });
+    // cable arcs between tall racks
+    const tall = n.spots.filter(sp=>sp.h>=58);
+    for(let i=0;i<tall.length-1;i++){
+      const A=tall[i], B=tall[i+1];
+      const ax=A.x+A.w, ay=A.y+8, bx=B.x, by=B.y+10;
+      const sag = 14 + (bx-ax)*0.08;
+      ctx.strokeStyle='rgba(8,20,28,0.9)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(ax,ay);
+      ctx.quadraticCurveTo((ax+bx)/2, Math.min(ay,by)+sag, bx, by);
+      ctx.stroke(); ctx.lineWidth=1;
+    }
+    // one ajar rack spilling light (decoy lure)
+    const decoy = n.spots[(TRUTH[scene]+2)%n.spots.length];
+    const dph = 0.5+0.5*Math.sin(performance.now()/800);
+    const dg = ctx.createLinearGradient(decoy.x, decoy.y, decoy.x-30, decoy.y+decoy.h);
+    dg.addColorStop(0,'rgba(140,220,200,'+(0.14+0.1*dph)+')');
+    dg.addColorStop(1,'rgba(140,220,200,0)');
+    ctx.fillStyle=dg; ctx.fillRect(decoy.x-30, decoy.y, 30, decoy.h);
+    // slow dust motes
+    for(let i=0;i<12;i++){
+      const mx = (i*151 + performance.now()/120*(1+i%3))%W;
+      const my = WALL_Y+14 + ((i*89 + performance.now()/60)%Math.floor(H-WALL_Y-24));
+      ctx.fillStyle='rgba(160,220,210,'+(0.10+0.08*((i+Math.floor(performance.now()/700))%3))+')';
+      ctx.fillRect(mx, my, 1, 1);
+    }
+
+    ctx.fillStyle= fragments[scene]? '#7a6a3a':'#2a2138'; ctx.fillRect(EXIT.x,EXIT.y,EXIT.w,EXIT.h);
+    ctx.font='9px monospace'; ctx.textAlign='center';
+    if(fragments[scene]){
+      const p=0.5+0.5*Math.sin(performance.now()/300);
+      ctx.strokeStyle='rgba(255,233,184,'+(0.4+0.4*p)+')';
+      ctx.strokeRect(EXIT.x-3,EXIT.y-3,EXIT.w+6,EXIT.h+6);
+      ctx.fillStyle='#ffe9b8'; ctx.fillText('exit → next node →', W-8, EXIT.y-8);
+    } else {
+      ctx.fillStyle='#8f88a0'; ctx.textAlign='right'; ctx.fillText('exit — locked', W-8, EXIT.y-8);
+    }
+    ctx.fillStyle='#1a3a2e'; ctx.fillRect(HOMEPAD.x,HOMEPAD.y,HOMEPAD.w,HOMEPAD.h);
+    ctx.fillStyle='#39f2a0'; ctx.font='8px monospace'; ctx.textAlign='center';
+    ctx.fillText('home', HOMEPAD.x+HOMEPAD.w/2, HOMEPAD.y+HOMEPAD.h/2+3);
+    if(nearObj(HOMEPAD)){ ctx.fillStyle='#7adfb4'; ctx.font='8px monospace'; ctx.fillText('SPACE: go home', HOMEPAD.x+HOMEPAD.w/2, HOMEPAD.y-8); }
+
+    const coneA = guard.angle + guard.sweep;
+    const gy = guard.y + guard.bob;
+    const poly=[[guard.x,gy]];
+    for(let a=-FOV/2; a<=FOV/2; a+=0.06){
+      const ang=coneA+a;
+      let d=0;
+      while(d<RANGE){
+        d+=7;
+        const px2=guard.x+Math.cos(ang)*d, py2=gy+Math.sin(ang)*d;
+        let blocked = px2<4||px2>W-4||py2<WALL_Y+3||py2>H-4;
+        if(!blocked) for(const o of OCCLUDERS){ if(px2>o.x&&px2<o.x+o.w&&py2>o.y&&py2<o.y+o.h){blocked=true;break;} }
+        if(blocked){ d-=7; break; }
+      }
+      poly.push([guard.x+Math.cos(ang)*d, gy+Math.sin(ang)*d]);
+    }
+    ctx.beginPath();
+    for(let i=0;i<poly.length;i++){ if(i) ctx.lineTo(poly[i][0],poly[i][1]); else ctx.moveTo(poly[i][0],poly[i][1]); }
+    ctx.closePath();
+    ctx.fillStyle = (alert>0.35?'rgba(255,120,80,':'rgba(150,210,230,') + (0.10+alert*0.22) + ')';
+    ctx.fill();
+    ctx.fillStyle='#31405e'; ctx.fillRect(guard.x-9, gy-10, 18, 10);
+    ctx.fillStyle='#4a5d80'; ctx.fillRect(guard.x-9, gy-10, 18, 3);
+    ctx.fillStyle='rgba(160,180,220,0.5)'; ctx.fillRect(guard.x-11, gy-13, 22, 1);
+    const ex=guard.x+Math.cos(coneA)*8, ey=gy-5+Math.sin(coneA)*5;
+    ctx.fillStyle= alert>0.35?'#ff8866':'#bfe8f2'; ctx.fillRect(ex-2,ey-2,5,4);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#6b7c9e';
+    ctx.fillText('AUDITOR', guard.x, gy-18);
+
+    let best=-1,bd=44;
+    n.spots.forEach((s,j)=>{ const d=Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2)); if(d<bd){bd=d;best=j;} });
+    if(best>=0){
+      const s=n.spots[best], pulse=0.5+0.5*Math.sin(performance.now()/250);
+      ctx.strokeStyle='rgba(255,220,130,'+(0.3+0.3*pulse)+')'; ctx.setLineDash([3,3]);
+      ctx.strokeRect(s.x-4,s.y-4,s.w+8,s.h+8); ctx.setLineDash([]);
+      ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+      ctx.fillText(s.name, s.x+s.w/2, s.y-8);
+      if(!searching && !searched[best]) ctx.fillText('look inside?', s.x+s.w/2, s.y+s.h+14);
+    }
+    const t=n.spots[TRUTH[scene]];
+    if(Math.sin(performance.now()/400)>0.86 && !fragments[scene]){ ctx.fillStyle='rgba(255,240,190,0.5)'; ctx.fillRect(t.x+t.w/2-1, t.y+t.h/2-1, 2,2); }
+
+    if(searching){
+      const s=n.spots[searching.i], cx=s.x+s.w/2, cy=s.y+s.h/2;
+      ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(cx,cy-4,16,-Math.PI/2,-Math.PI/2+(searching.t/1.2)*Math.PI*2); ctx.stroke();
+      ctx.lineWidth=1;
+      ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#c9c2d8';
+      ctx.fillText('move to stop looking', cx, cy+26);
+    }
+    ctx.fillStyle=L.brass; ctx.fillRect(60,202,8,10);
+    ctx.fillStyle=L.wax; ctx.fillRect(62,190,4,14);
+    const f=Math.max(0.15,candle/CANDLE_SECONDS), fl=14*f+3, flick=Math.sin(performance.now()/90)*1.5;
+    ctx.globalAlpha=Math.min(1,0.55+f*0.45);
+    ctx.fillStyle='#ffb347'; ctx.fillRect(61+flick*0.5, 186-fl, 6, fl);
+    ctx.fillStyle='#fff3b0'; ctx.fillRect(62+flick*0.5, 190-fl*0.55, 4, fl*0.55);
+    ctx.globalAlpha=1;
+    const dark=1-(candle/CANDLE_SECONDS);
+    ctx.fillStyle='rgba(4,10,16,'+(0.55*dark)+')'; ctx.fillRect(0,0,W,H);
+    const gt = performance.now()/1000;
+    for(let i=0;i<26;i++){
+      const gx = (i*97)%W, gy = WALL_Y+20 + ((i*53)%Math.floor(H-WALL_Y-30));
+      const tw2 = Math.sin(gt*1.4 + i*2.7);
+      if(tw2>0.55){
+        ctx.fillStyle = i%5===0 ? 'rgba(255,214,140,'+(0.5*tw2)+')' : 'rgba(140,220,200,'+(0.4*tw2)+')';
+        ctx.fillRect(gx, gy, 1, 1);
+        if(tw2>0.9) ctx.fillRect(gx, gy+1, 1, 1);
+      }
+    }
+  }
+
+  drawFox();
+
+  if(scene!=='den' && scene!=='travel'){
+    ctx.fillStyle='#04090e';
+    ctx.fillRect(0, H-14, 120, 14); ctx.fillRect(150, H-10, 90, 10);
+    ctx.fillRect(280, H-14, 60, 14); ctx.fillRect(370, H-9, 110, 9);
+    ctx.beginPath(); ctx.moveTo(110,H-12); ctx.quadraticCurveTo(140,H-20,175,H-10);
+    ctx.lineTo(175,H); ctx.lineTo(110,H); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(340,H-8); ctx.quadraticCurveTo(365,H-18,395,H-8);
+    ctx.lineTo(395,H); ctx.lineTo(340,H); ctx.closePath(); ctx.fill();
+  }
+
+  ctx.strokeStyle='rgba(255,255,255,0.18)';
+  for(const n of noiseRings){ ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,7); ctx.stroke(); }
+
+  if(scene!=='den' && alert>0.02){
+    ctx.fillStyle='#1b1626'; ctx.fillRect(W/2-56,84,112,8);
+    ctx.fillStyle= alert>0.7?'#ff8866':'#ffd68c'; ctx.fillRect(W/2-54,86,108*alert,4);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#c9c2d8';
+    ctx.fillText(cover>40? 'The auditor is watching, but trusts you.' : 'The auditor is suspicious of you.', W/2, 104);
+  }
+
+  ctx.font='10px monospace'; ctx.textAlign='left';
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,12,80,7);
+  if(scene==='den'){ ctx.fillStyle='#39f2a0'; ctx.fillRect(14,14,76,3); ctx.fillStyle='#7adfb4'; ctx.fillText('den: at rest', 12, 30); }
+  else {
+    ctx.fillStyle='#ffb347'; ctx.fillRect(14,14,76*(candle/CANDLE_SECONDS),3);
+    ctx.fillStyle='#9b93b0'; ctx.fillText('lease', 12, 30);
+  }
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,36,80,7);
+  ctx.fillStyle= cover>40?'#39f2a0':'#e05c4a'; ctx.fillRect(14,38,76*cover/100,3);
+  ctx.fillStyle= cover>40?'#7adfb4':'#e08a7a'; ctx.fillText('auditor trust', 12, 54);
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,60,80,7);
+  const coh=coherence/100;
+  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a'; ctx.fillRect(14,62,76*coh,3);
+  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a';
+  ctx.fillText(corrupt('your clarity', (100-coherence)/100), 12, 78);
+  if(save.shards.length){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦ '+save.shards.join('  '), 120, 20); }
+
+  if(toast){
+    ctx.font='10px monospace'; ctx.textAlign='center';
+    const a=Math.min(1,toastT);
+    ctx.fillStyle='rgba(12,16,20,'+(0.88*a)+')';
+    const w2=ctx.measureText(toast).width;
+    ctx.fillRect(W/2-w2/2-10,42,w2+20,20);
+    ctx.fillStyle= toast.charAt(0)==='»'? 'rgba(122,223,180,'+a+')' : 'rgba(255,233,184,'+a+')';
+    ctx.fillText(toast, W/2, 56);
+  }
+
+  if(state==='memory') drawMemory();
+  else if(state==='caught') drawEnd('The auditor saw you. It walks you back — and your reading is worse for it.', false);
+  else if(state==='dead') drawEnd('Your session ran out. The room restarts.', false);
+  if(state==='travel'){
+    ctx.fillStyle='rgba(8,10,14,'+Math.min(1, travelT*2)+')'; ctx.fillRect(0,0,W,H);
+    ctx.font='11px monospace'; ctx.fillStyle='#8f9fd9'; ctx.textAlign='center';
+    ctx.fillText(travelDest==='den'? 'routing home …' : 'routing to '+(NODES[travelDest]?NODES[travelDest].label:travelDest)+' …', W/2, H/2);
+  }
+}
+
+function drawFox(){
+  const x=fox.x,y=fox.y,d=fox.dir;
+  const sniff=searching?Math.sin(performance.now()/120)*1.5:0;
+  const type=working?Math.sin(performance.now()/200):0;
+  ctx.globalAlpha=.25; ctx.fillStyle='#000'; ctx.fillRect(x-9,y+10,19,3); ctx.globalAlpha=1;
+  ctx.fillStyle='#d95f2b'; ctx.fillRect(x-9,y-8,18,10);
+  ctx.fillStyle='#b64a20'; ctx.fillRect(x-9,y+2,18,3);
+  const tw=d>0?-1:1;
+  ctx.fillStyle='#d95f2b'; ctx.fillRect(x+tw*12,y-6,8,4);
+  ctx.fillStyle='#f2f2f2'; ctx.fillRect(x+tw*18,y-8,5,5);
+  const hx=x+d*8;
+  ctx.fillStyle='#e8763a'; ctx.fillRect(hx-5,y-13,11,9);
+  ctx.fillRect(hx-5,y-16,3,4); ctx.fillRect(hx+2,y-16,3,4);
+  ctx.fillStyle='#5a2d16'; ctx.fillRect(hx-4,y-15,1,2); ctx.fillRect(hx+3,y-15,1,2);
+  ctx.fillStyle='#f2f2f2'; ctx.fillRect(hx+d*5,y-10+sniff+(type<0?1:0),4,4);
+  ctx.fillStyle='#221510'; ctx.fillRect(hx+d*8,y-9+sniff,2,2);
+  ctx.fillStyle='#1d1208'; ctx.fillRect(hx+d*2,y-11,2,2);
+  const step=Math.sin(fox.anim)>0?1:0;
+  ctx.fillStyle=step?'#b64a20':'#93391a'; ctx.fillRect(x-8,y+5,3,5); ctx.fillRect(x+5,y+5,3,5);
+}
+
+function drawMemory(){
+  ctx.fillStyle='rgba(10,14,12,0.92)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2, cy=H/2-24;
+  ctx.fillStyle='#24303c'; ctx.fillRect(cx-44,cy-38,88,64);
+  ctx.fillStyle='#39f2a0';
+  const shown=Math.min(memoryData.lines.length, Math.floor(memoryT*2)+1);
+  ctx.font='9px monospace'; ctx.textAlign='left';
+  for(let i=0;i<shown;i++) ctx.fillText(memoryData.lines[i], cx-38, cy-24+i*13);
+  ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+  ctx.fillText(memoryData.title, W/2, cy+58);
+  ctx.font='10px monospace'; ctx.fillStyle='#c9c2d8';
+  ctx.fillText(memoryData.line, W/2, cy+76);
+  ctx.fillStyle='#6b6478';
+  ctx.fillText('tap or press SPACE to continue', W/2, cy+94);
+}
+
+function drawEnd(text,win){
+  ctx.fillStyle='rgba(8,10,12,0.84)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.font='13px monospace'; ctx.fillStyle='#a9a2bc';
+  ctx.fillText(text, W/2, H/2-20);
+  ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
+  ctx.fillText('tap or press any key to continue', W/2, H/2+16);
+}
+
+function denWallText(){
+  const perms = save.shards;
+  if(!perms.length) return 'the wall holds empty frames. rooms you have not walked yet.';
+  return 'the wall remembers: ' + perms.join(', ') + '. ' + (perms.length<2? 'one frame is still dark.' : 'the picture begins.');
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

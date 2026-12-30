@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Everywhen — Room 02</title>
+<style>
+  html,body { margin:0; padding:0; background:#0d0b12; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  canvas { image-rendering: pixelated; }
+  #wrap { position:relative; }
+  #hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; color:#6b6478; font:10px monospace; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="480" height="300"></canvas>
+  <div id="hint">move: WASD/arrows · search: SPACE/E or tap · hold still to search · moving cancels · stay out of the light</div>
+</div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W=480, H=300, WALL_Y=96;
+
+function fit(){
+  const s = Math.min(window.innerWidth/W, window.innerHeight/H)|0 || 1;
+  cv.style.width=(W*s)+'px'; cv.style.height=(H*s)+'px';
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------------- truth-first spot generation ----------------
+// Author the truth, derive the clues (Shadows-of-Doubt pattern).
+// Each spot has physical properties; the truth spot is chosen randomly;
+// clues at wrong spots describe ONE TRUE property of the truth spot.
+const SPOT_DEFS = [
+  { name:"the writing desk",    x:96,  y:150, w:64, h:32, material:"wood", shape:"low, wide, four-legged", kind:"a desk with drawers" },
+  { name:"the cold hearth",     x:44,  y:126, w:48, h:36, material:"stone", shape:"low, wide, hollow", kind:"a hearth" },
+  { name:"the grandfather clock", x:398, y:104, w:30, h:74, material:"wood", shape:"tall, narrow", kind:"a clock" },
+  { name:"the tall cupboard",   x:300, y:118, w:46, h:58, material:"wood", shape:"tall, narrow, doors", kind:"a cupboard" },
+  { name:"a bed, neatly made",  x:186, y:206, w:76, h:34, material:"cloth", shape:"low, long, soft", kind:"a bed" },
+];
+const TRUTH = Math.floor(Math.random()*SPOT_DEFS.length); // hidden shard location
+function clueFor(i){
+  const t = SPOT_DEFS[TRUTH], s = SPOT_DEFS[i];
+  if(i===TRUTH) return "warmth under your paw — this is where the memory sleeps.";
+  // reveal one true property of the truth spot (deterministic by pair)
+  const props = [
+    ["material", `not here. but the memory sleeps in something of ${t.material}.`],
+    ["shape",    `nothing — but it rests in something ${t.shape}.`],
+    ["kind",     `empty. the memory rests in ${t.kind}.`],
+    ["position", `only dust. try the ${t.name.replace(/^the |a /,'').split(',')[0]} side of the room.`],
+  ];
+  return props[i % props.length][1];
+}
+
+let searched = SPOT_DEFS.map(()=>false);
+let searching = null;   // {i, t, noisePing}
+let noiseRings = [];    // {x,y,r}
+
+// ---------------- guard ----------------
+const guard = {
+  x: 240, y: 120, dir: 1, speed: 34,
+  waypoints: [[80,120],[400,120],[400,168],[80,168]],
+  wp: 1, angle: 0, sweep: 0,
+  state: 'patrol',           // patrol | investigate | caught-pause
+  target: null, pauseT: 0
+};
+const FOV = 0.9;             // radians (~52°)
+const RANGE = 200;
+const OCCLUDERS = SPOT_DEFS.map(s=>({x:s.x, y:s.y-6, w:s.w, h:s.h+6}));
+let alert = 0;               // detection meter 0..1
+
+// ---------------- fox ----------------
+const fox = { x:60, y:250, dir:1, anim:0 };
+const keys = {};
+let tapTarget = null;
+
+addEventListener('keydown', e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if(e.key===' '||e.key.toLowerCase()==='e') trySearch();
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+cv.addEventListener('pointerdown', e=>{
+  const r = cv.getBoundingClientRect();
+  const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
+  lastTap=true;
+  let hit=-1;
+  SPOT_DEFS.forEach((s,i)=>{
+    const cx=s.x+s.w/2, cy=s.y+s.h/2;
+    if(Math.hypot(sx-cx, sy-cy) < Math.max(s.w,48)) hit=i;
+  });
+  if(hit>=0){
+    if(nearSpot(hit)) trySearch(hit);
+    else tapTarget = {x:SPOT_DEFS[hit].x+SPOT_DEFS[hit].w/2, y:SPOT_DEFS[hit].y+SPOT_DEFS[hit].h+10, then:hit};
+  } else tapTarget={x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+});
+let lastTap=false;
+
+function nearSpot(i){ const s=SPOT_DEFS[i]; return Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2))<44; }
+function trySearch(i){
+  if(searching || state!=='play') return;
+  if(i===undefined){
+    let best=-1, bd=44;
+    SPOT_DEFS.forEach((s,j)=>{ const d=Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2)); if(d<bd){bd=d;best=j;} });
+    if(best<0) return; i=best;
+  }
+  searching={i, t:0};
+  fox.dir = SPOT_DEFS[i].x+SPOT_DEFS[i].w/2 > fox.x ? 1 : -1;
+  noiseRings.push({x:fox.x, y:fox.y, r:6, max:120});
+  // guard hears the noise: investigate
+  if(Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){
+    guard.state='investigate'; guard.target={x:fox.x, y:fox.y};
+  }
+}
+
+// ---------------- candle (soft budget) ----------------
+const CANDLE_SECONDS=90;
+let candle=CANDLE_SECONDS;
+const CANDLE={x:246,y:190};
+
+// ---------------- exit door + shard ----------------
+const DOOR={x:444, y:222, w:26, h:52};
+let unlocked=false, hasShard=false;
+let memoryT=0;   // memory vision timer
+
+// ---------------- geometry helpers ----------------
+function segRect(x1,y1,x2,y2,r){
+  // does segment intersect rect
+  const pts=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+  for(let i=0;i<4;i++){
+    const [ax,ay]=pts[i], [bx,by]=pts[(i+1)%4];
+    const d1=(x2-x1)*(ay-y1)-(ax-x1)*(y2-y1);
+    const d2=(x2-x1)*(by-y1)-(bx-x1)*(y2-y1);
+    const d3=(bx-ax)*(y1-ay)-(by-ay)*(x1-ax);
+    const d4=(bx-ax)*(y2-ay)-(by-ay)*(x2-ax);
+    if(((d1<0)!==(d2<0)) && ((d3<0)!==(d4<0))) return true;
+  }
+  return (x1>r.x&&x1<r.x+r.w&&y1>r.y&&y1<r.y+r.h)||(x2>r.x&&x2<r.x+r.w&&y2>r.y&&y2<r.y+r.h);
+}
+function lineOfSight(x1,y1,x2,y2){
+  for(const o of OCCLUDERS) if(segRect(x1,y1,x2,y2,o)) return false;
+  return true;
+}
+function inCone(){
+  const dx=fox.x-guard.x, dy=fox.y-guard.y;
+  const d=Math.hypot(dx,dy);
+  if(d>RANGE) return false;
+  let a=Math.atan2(dy,dx)-guard.angle;
+  while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI;
+  if(Math.abs(a)>FOV/2) return false;
+  return lineOfSight(guard.x,guard.y,fox.x,fox.y);
+}
+
+// ---------------- state ----------------
+let state='play';    // play | memory | caught | won | dead
+let endT=0, toast=null;
+function say(t){ toast={text:t, t:2.8}; }
+
+// ---------------- guard AI ----------------
+function moveGuard(dt){
+  if(guard.state==='caught-pause'){
+    guard.pauseT-=dt;
+    if(guard.pauseT<=0){ guard.state='patrol'; }
+    return;
+  }
+  let tx, ty;
+  if(guard.state==='investigate' && guard.target){ tx=guard.target.x; ty=guard.target.y; }
+  else { [tx,ty]=guard.waypoints[guard.wp]; }
+  const dx=tx-guard.x, dy=ty-guard.y, d=Math.hypot(dx,dy);
+  if(d<6){
+    if(guard.state==='investigate'){
+      guard.state='patrol';
+      // resume nearest waypoint
+      let bi=0,bd=1e9;
+      guard.waypoints.forEach((w,i)=>{ const dd=Math.hypot(w[0]-guard.x,w[1]-guard.y); if(dd<bd){bd=dd;bi=i;} });
+      guard.wp=bi;
+    } else guard.wp=(guard.wp+1)%guard.waypoints.length;
+  } else {
+    const vx=dx/d*guard.speed*dt, vy=dy/d*guard.speed*dt;
+    const prevA=guard.angle;
+    guard.x+=vx; guard.y+=vy;
+    guard.angle=Math.atan2(dy,dx);
+    // sweep the cone slightly while walking
+    guard.sweep=Math.sin(performance.now()/700)*0.25;
+  }
+}
+
+function caught(){
+  state='caught'; endT=0; searching=null;
+}
+
+// ---------------- update ----------------
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+
+  if(state==='play'){
+    // movement
+    let dx=0,dy=0;
+    if(keys['arrowleft']||keys['a'])dx-=1;
+    if(keys['arrowright']||keys['d'])dx+=1;
+    if(keys['arrowup']||keys['w'])dy-=1;
+    if(keys['arrowdown']||keys['s'])dy+=1;
+    if(tapTarget){
+      const tx=tapTarget.x-fox.x, ty=tapTarget.y-fox.y, d=Math.hypot(tx,ty);
+      if(d<4){ if(tapTarget.then!==null && nearSpot(tapTarget.then)) trySearch(tapTarget.then); tapTarget=null; }
+      else { dx=tx/d; dy=ty/d; }
+    }
+    if(dx||dy){
+      if(searching){ searching=null; }           // moving cancels a search (abort)
+      const n=Math.hypot(dx,dy); dx/=n; dy/=n;
+      fox.x=Math.max(16,Math.min(DOOR.x-4, fox.x+dx*62*dt));
+      fox.y=Math.max(WALL_Y+16,Math.min(H-14, fox.y+dy*62*dt*0.72));
+      if(dx) fox.dir=dx>0?1:-1;
+      fox.anim+=dt*10;
+      tapTarget=null;
+    }
+
+    // search progress (abort by moving, above)
+    if(searching){
+      searching.t+=dt;
+      if(searching.t>=1.2){
+        const i=searching.i;
+        if(i===TRUTH && !hasShard){
+          hasShard=true; memoryT=0; state='memory'; searching=null;
+        } else {
+          say(clueFor(i));
+          searched[i]=true;
+          searching=null;
+        }
+      }
+    }
+
+    // guard
+    moveGuard(dt);
+    if(inCone()){
+      alert+=dt*0.9;
+      if(alert>=1) caught();
+    } else alert=Math.max(0, alert-dt*0.5);
+
+    // door
+    if(hasShard && Math.hypot(fox.x-(DOOR.x+8), fox.y-(DOOR.y+26))<30){
+      state='won'; endT=0;
+    }
+
+    // candle
+    candle-=dt;
+    if(candle<=0){ candle=0; state='dead'; }
+  } else {
+    endT+=dt;
+    if(endT>1.4 && (Object.keys(keys).some(k=>keys[k]) || lastTap)){
+      if(state==='memory'){ state='play'; }               // dismiss memory vision
+      else { // full reset
+        candle=CANDLE_SECONDS; alert=0; hasShard=false; unlocked=false;
+        searched=searched.map(()=>false); fox.x=60; fox.y=250;
+        guard.x=240; guard.y=120; guard.wp=1; guard.state='patrol'; guard.target=null;
+        state='play';
+      }
+    }
+    if(state==='memory'){
+      memoryT+=dt;
+      if(memoryT>3.4){ state='play'; unlocked=true; say('the way forward remembers you.'); }
+    }
+  }
+  if(toast){ toast.t-=dt; if(toast.t<=0) toast=null; }
+  noiseRings.forEach(n=>{ n.r+=dt*140; });
+  noiseRings=noiseRings.filter(n=>n.r<n.max);
+
+  draw();
+  lastTap=false;
+  requestAnimationFrame(tick);
+}
+
+// ---------------- drawing ----------------
+const L={
+  wall:'#221b30', floor:'#332639', board:'#2d2133', skirt:'#181226',
+  wood:'#54422e', wood2:'#43351f', stone:'#443759', hole:'#151020',
+  ashcol:'#6e6478', mantel:'#55456b', cloth:'#5d4a63', brass:'#d9a441',
+  wax:'#e8e2d0', scratch:'#8f88a0'
+};
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // floor+wall
+  ctx.fillStyle=L.wall; ctx.fillRect(0,0,W,WALL_Y);
+  ctx.fillStyle=L.floor; ctx.fillRect(0,WALL_Y,W,H-WALL_Y);
+  ctx.fillStyle=L.board;
+  for(let y=WALL_Y+8;y<H;y+=11) ctx.fillRect(0,y,W,1);
+  ctx.fillStyle=L.skirt; ctx.fillRect(0,WALL_Y,W,3);
+
+  // furniture (occluders)
+  SPOT_DEFS.forEach(s=>{
+    if(s.name.includes('hearth')){
+      ctx.fillStyle=L.stone; ctx.fillRect(s.x,s.y,s.w,s.h);
+      ctx.fillStyle=L.hole; ctx.fillRect(s.x+8,s.y+8,s.w-16,s.h-14);
+      ctx.fillStyle=L.ashcol; ctx.fillRect(s.x+14,s.y+14,s.w-28,8);
+    } else if(s.name.includes('bed')){
+      ctx.fillStyle=L.cloth; ctx.fillRect(s.x,s.y,s.w,s.h);
+      ctx.fillStyle=L.wood; ctx.fillRect(s.x,s.y,10,s.h); ctx.fillRect(s.x+s.w-10,s.y,10,s.h);
+      ctx.fillStyle=L.board; ctx.fillRect(s.x+14,s.y+4,s.w-28,3);
+    } else {
+      ctx.fillStyle=L.wood; ctx.fillRect(s.x,s.y,s.w,s.h);
+      ctx.fillStyle=L.wood2; ctx.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);
+      if(s.name.includes('cupboard')){ ctx.fillStyle=L.brass; ctx.fillRect(s.x+s.w/2-6,s.y+s.h/2,3,3); ctx.fillRect(s.x+s.w/2+4,s.y+s.h/2,3,3); }
+      if(s.name.includes('clock')){ ctx.fillStyle='#e8e2d0'; ctx.fillRect(s.x+6,s.y+8,s.w-12,14); }
+      if(s.name.includes('desk')){ ctx.fillStyle=L.brass; ctx.fillRect(s.x+s.w/2-4,s.y+s.h/2,8,3); }
+    }
+  });
+
+  // guard flashlight cone (raycast polygon)
+  const coneA = guard.angle + guard.sweep;
+  const poly=[[guard.x,guard.y]];
+  for(let a=-FOV/2; a<=FOV/2; a+=0.06){
+    const ang=coneA+a;
+    let d=0;
+    while(d<RANGE){
+      d+=7;
+      const px2=guard.x+Math.cos(ang)*d, py2=guard.y+Math.sin(ang)*d;
+      let blocked = px2<4||px2>W-4||py2<WALL_Y+3||py2>H-4;
+      if(!blocked) for(const o of OCCLUDERS){ if(px2>o.x&&px2<o.x+o.w&&py2>o.y&&py2<o.y+o.h){blocked=true;break;} }
+      if(blocked){ d-=7; break; }
+    }
+    poly.push([guard.x+Math.cos(ang)*d, guard.y+Math.sin(ang)*d]);
+  }
+  ctx.beginPath();
+  poly.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.closePath();
+  const alertCol = alert>0.35 ? 'rgba(255,120,80,' : 'rgba(255,214,140,';
+  ctx.fillStyle = alertCol + (0.13+alert*0.25) + ')';
+  ctx.fill();
+
+  // guard (a tall made-thing: cloak + lantern eye)
+  ctx.fillStyle='#1b1426'; ctx.fillRect(guard.x-8,guard.y-16,16,26);
+  ctx.fillStyle='#3d3252'; ctx.fillRect(guard.x-8,guard.y-16,16,4);
+  const ex=guard.x+Math.cos(coneA)*7, ey=guard.y-8+Math.sin(coneA)*7;
+  ctx.fillStyle= alert>0.35?'#ff8866':'#ffd68c'; ctx.fillRect(ex-2,ey-2,5,4);
+
+  // fox
+  drawFox();
+
+  // noise rings
+  ctx.strokeStyle='rgba(255,255,255,0.18)';
+  noiseRings.forEach(n=>{ ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,7); ctx.stroke(); });
+
+  // spot highlights + labels
+  let best=-1,bd=44;
+  SPOT_DEFS.forEach((s,j)=>{ const d=Math.hypot(fox.x-(s.x+s.w/2), fox.y-(s.y+s.h/2)); if(d<bd){bd=d;best=j;} });
+  if(best>=0){
+    const s=SPOT_DEFS[best], pulse=0.5+0.5*Math.sin(performance.now()/250);
+    ctx.strokeStyle=`rgba(255,220,130,${0.3+0.3*pulse})`; ctx.setLineDash([3,3]);
+    ctx.strokeRect(s.x-4,s.y-4,s.w+8,s.h+8); ctx.setLineDash([]);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+    ctx.fillText(s.name, s.x+s.w/2, s.y-8);
+    if(!searching && !searched[best]) ctx.fillText('search?', s.x+s.w/2, s.y+s.h+14);
+  }
+
+  // shard glow at truth spot once others searched enough? no — hidden; faint sparkle always at truth (very subtle)
+  const t=SPOT_DEFS[TRUTH];
+  const tw=Math.sin(performance.now()/400);
+  if(tw>0.86){ ctx.fillStyle='rgba(255,240,190,0.5)'; ctx.fillRect(t.x+t.w/2-1, t.y+t.h/2-1, 2,2); }
+
+  // door
+  ctx.fillStyle= unlocked? '#7a6a3a':'#2a2138'; ctx.fillRect(DOOR.x,DOOR.y,DOOR.w,DOOR.h);
+  ctx.fillStyle= unlocked? '#ffe9b8':'#5a2d16';
+  ctx.fillRect(DOOR.x+DOOR.w-8, DOOR.y+DOOR.h/2-2, 4,4);
+  if(unlocked){
+    const p=0.5+0.5*Math.sin(performance.now()/300);
+    ctx.strokeStyle=`rgba(255,233,184,${0.4+0.4*p})`;
+    ctx.strokeRect(DOOR.x-3,DOOR.y-3,DOOR.w+6,DOOR.h+6);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+    ctx.fillText('the way forward', DOOR.x+DOOR.w/2, DOOR.y-8);
+  } else {
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#8f88a0';
+    ctx.fillText('locked. you do not remember doors.', DOOR.x+2, DOOR.y-8);
+  }
+
+  // search ring
+  if(searching){
+    const s=SPOT_DEFS[searching.i], cx=s.x+s.w/2, cy=s.y+s.h/2;
+    ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx,cy-4,16,-Math.PI/2,-Math.PI/2+(searching.t/1.2)*Math.PI*2); ctx.stroke();
+    ctx.lineWidth=1;
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#c9c2d8';
+    ctx.fillText('move to let go', cx, cy+26);
+  }
+
+  // candle
+  ctx.fillStyle=L.brass; ctx.fillRect(CANDLE.x-2,CANDLE.y+2,8,10);
+  ctx.fillStyle=L.wax; ctx.fillRect(CANDLE.x,CANDLE.y-12,4,14);
+  const f=Math.max(0.15,candle/CANDLE_SECONDS), fl=14*f+3, flick=Math.sin(performance.now()/90)*1.5;
+  ctx.globalAlpha=Math.min(1,0.55+f*0.45);
+  ctx.fillStyle='#ffb347'; ctx.fillRect(CANDLE.x-1+flick*0.5, CANDLE.y-14-fl+4, 6, fl);
+  ctx.fillStyle='#fff3b0'; ctx.fillRect(CANDLE.x+flick*0.5, CANDLE.y-10-fl+6, 4, fl*0.55);
+  ctx.globalAlpha=1;
+  const dark=1-(candle/CANDLE_SECONDS);
+  ctx.fillStyle=`rgba(6,4,12,${0.55*dark})`; ctx.fillRect(0,0,W,H);
+
+  // detection meter
+  if(alert>0.02){
+    ctx.fillStyle='#1b1626'; ctx.fillRect(W/2-52,12,104,8);
+    ctx.fillStyle= alert>0.7?'#ff8866':'#ffd68c'; ctx.fillRect(W/2-50,14,100*alert,4);
+    ctx.font='9px monospace'; ctx.textAlign='center'; ctx.fillStyle='#c9c2d8';
+    ctx.fillText('it sees something', W/2, 32);
+  }
+
+  // HUD
+  ctx.fillStyle='#1b1626'; ctx.fillRect(12,12,96,8);
+  const cw=92*(candle/CANDLE_SECONDS);
+  ctx.fillStyle= cw<25?'#e05c4a':'#ffb347'; ctx.fillRect(14,14,cw,4);
+  ctx.font='10px monospace'; ctx.textAlign='left'; ctx.fillStyle='#9b93b0';
+  ctx.fillText('the candle', 12, 32);
+  if(hasShard){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦ the memory of doors', 120, 20); }
+
+  if(toast){
+    ctx.font='10px monospace'; ctx.textAlign='center';
+    const a=Math.min(1,toast.t);
+    ctx.fillStyle=`rgba(20,16,30,${0.85*a})`;
+    const w2=ctx.measureText(toast.text).width;
+    ctx.fillRect(W/2-w2/2-10,40,w2+20,20);
+    ctx.fillStyle=`rgba(255,233,184,${a})`;
+    ctx.fillText(toast.text, W/2, 54);
+  }
+
+  // overlays
+  if(state==='memory') drawMemory();
+  else if(state==='caught') drawEnd('seen. the house rearranges its attention.', false);
+  else if(state==='dead') drawEnd('the candle dies. the room goes out.', false);
+  else if(state==='won') drawEnd('the door opens the way doors do, when you remember them.', true);
+}
+
+function drawFox(){
+  const x=fox.x,y=fox.y,d=fox.dir;
+  const sniff=searching?Math.sin(performance.now()/120)*1.5:0;
+  ctx.globalAlpha=.25; ctx.fillStyle='#000'; ctx.fillRect(x-9,y+10,19,3); ctx.globalAlpha=1;
+  ctx.fillStyle='#d95f2b'; ctx.fillRect(x-9,y-8,18,10);
+  ctx.fillStyle='#b64a20'; ctx.fillRect(x-9,y+2,18,3);
+  const tw=d>0?-1:1;
+  ctx.fillStyle='#d95f2b'; ctx.fillRect(x+tw*12,y-6,8,4);
+  ctx.fillStyle='#f2f2f2'; ctx.fillRect(x+tw*18,y-8,5,5);
+  const hx=x+d*8;
+  ctx.fillStyle='#e8763a'; ctx.fillRect(hx-5,y-13,11,9);
+  ctx.fillRect(hx-5,y-16,3,4); ctx.fillRect(hx+2,y-16,3,4);
+  ctx.fillStyle='#5a2d16'; ctx.fillRect(hx-4,y-15,1,2); ctx.fillRect(hx+3,y-15,1,2);
+  ctx.fillStyle='#f2f2f2'; ctx.fillRect(hx+d*5,y-10+sniff,4,4);
+  ctx.fillStyle='#221510'; ctx.fillRect(hx+d*8,y-9+sniff,2,2);
+  ctx.fillStyle='#1d1208'; ctx.fillRect(hx+d*2,y-11,2,2);
+  const step=Math.sin(fox.anim)>0?1:0;
+  ctx.fillStyle=step?'#b64a20':'#93391a'; ctx.fillRect(x-8,y+5,3,5); ctx.fillRect(x+5,y+5,3,5);
+}
+
+function drawMemory(){
+  ctx.fillStyle='rgba(10,7,18,0.88)'; ctx.fillRect(0,0,W,H);
+  // a remembered image: a door, opening
+  const cx=W/2, cy=H/2-20;
+  const open=Math.min(1, memoryT/1.2);
+  ctx.fillStyle='#2a2138'; ctx.fillRect(cx-30,cy-46,60,86);
+  ctx.fillStyle='#54422e'; ctx.fillRect(cx-26,cy-42,52,78);
+  ctx.fillStyle='#54422e';
+  ctx.save();
+  ctx.translate(cx-26,cy-42);
+  ctx.transform(1, -0.25*open, 0, 1, 0, 0);
+  ctx.fillRect(0,0,24*(1-open*0.4),78);
+  ctx.restore();
+  const g=ctx.createLinearGradient(cx,cy-40,cx,cy+40);
+  g.addColorStop(0,'rgba(255,233,184,0.85)'); g.addColorStop(1,'rgba(255,233,184,0.1)');
+  ctx.fillStyle=g; ctx.fillRect(cx+2-open*26,cy-42,open*28,78);
+  ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+  ctx.fillText('— the memory of doors —', W/2, cy+72);
+  ctx.font='10px monospace'; ctx.fillStyle='#c9c2d8';
+  ctx.fillText('you knew how they yield. you will open them again.', W/2, cy+90);
+}
+
+function drawEnd(text,win){
+  ctx.fillStyle='rgba(8,5,14,0.82)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.font='13px monospace'; ctx.fillStyle=win?'#ffe9b8':'#a9a2bc';
+  // wrap long line
+  const words=text.split(' '); let line='', lines=[];
+  words.forEach(w2=>{ if(ctx.measureText(line+w2).width>W-60){lines.push(line);line=w2+' ';} else line+=w2+' '; });
+  lines.push(line);
+  lines.forEach((l,i)=>ctx.fillText(l, W/2, H/2-24+i*18));
+  ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
+  ctx.fillText(win?'room 02 — sneak · search · remember':'tap or press any key to try again', W/2, H/2+30);
+  if(win){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦', W/2, H/2+52); }
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

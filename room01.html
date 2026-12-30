@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Everywhen — Room 01</title>
+<style>
+  html,body { margin:0; padding:0; background:#0d0b12; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  canvas { image-rendering: pixelated; }
+  #wrap { position:relative; }
+  #hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; color:#6b6478; font:10px monospace; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="480" height="300"></canvas>
+  <div id="hint">arrows/WASD move · SPACE/E or tap a glowing spot to search · candle = your time</div>
+</div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W=480, H=300;
+
+// ---------- scale to window ----------
+function fit(){
+  const s = Math.min(window.innerWidth/W, window.innerHeight/H)|0 || 1;
+  cv.style.width = (W*s)+'px'; cv.style.height = (H*s)+'px';
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------- room geometry ----------
+const WALL_Y = 110;                      // floor starts here
+const SPOTS = [
+  { name:"the writing desk",   x:120, y:150, w:56, h:30, clueDesk:true  },
+  { name:"the cold hearth",    x:60,  y:132, w:44, h:34 },
+  { name:"the grandfather clock", x:396, y:118, w:30, h:64 },
+  { name:"the tall cupboard",  x:312, y:128, w:44, h:52 },
+  { name:"a pile of ash",      x:216, y:196, w:34, h:14 },
+];
+const TREASURE_SPOT = 0;                 // desk hides the key
+let searched = SPOTS.map(()=>false);
+let searching = null;                    // {i, t}
+
+// clues: what a wrong search tells you (teaches the room's language)
+const FLAVOR = [
+  "scratch-marks on the floorboards lead to the drawer...",
+  "cold ash. something lived here once, and left.",
+  "the pendulum is still. behind it, only dust.",
+  "moth-eaten coats. they smell of rain.",
+  "ash again. but finer — sifted through fingers?",
+];
+
+// fox
+const fox = { x:230, y:220, dir:1, frame:0, anim:0 };
+const keys = {};
+addEventListener('keydown', e=>{ keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if((e.key===' '||e.key.toLowerCase()==='e')) trySearch();
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+// tap-to-move / tap-to-search
+let tapTarget = null;
+cv.addEventListener('pointerdown', e=>{
+  const r = cv.getBoundingClientRect();
+  const sx = (e.clientX-r.left) * W/r.width, sy = (e.clientY-r.top) * H/r.height;
+  // did they tap a searchable spot (its whole silhouette, generous)?
+  let hit = -1;
+  SPOTS.forEach((s,i)=>{
+    const cx=s.x+s.w/2, cy=s.y+s.h/2;
+    const d = Math.hypot(sx-cx, sy-(cy-6));
+    if(d < Math.max(s.w, 46)) hit = i;
+  });
+  if(hit>=0 && nearSpot(hit)) trySearch(hit);
+  else if(hit>=0) tapTarget = {x:SPOTS[hit].x+SPOTS[hit].w/2, y:SPOTS[hit].y+SPOTS[hit].h+10, then:hit};
+  else tapTarget = {x:sx, y:Math.max(WALL_Y+14, sy), then:null};
+});
+
+function spotCenter(i){ const s=SPOTS[i]; return {x:s.x+s.w/2, y:s.y+s.h/2}; }
+function nearSpot(i){ const c=spotCenter(i); return Math.hypot(fox.x-c.x, fox.y-c.y) < 42; }
+
+function trySearch(i){
+  if(searching || state!=='play') return;
+  if(i===undefined){ // nearest highlightable spot in range
+    let best=-1, bd=42;
+    SPOTS.forEach((s,j)=>{ const c=spotCenter(j); const d=Math.hypot(fox.x-c.x, fox.y-c.y); if(d<bd){bd=d;best=j;} });
+    if(best<0) return; i=best;
+  }
+  searching = { i, t:0 };
+  fox.dir = spotCenter(i).x > fox.x ? 1 : -1;
+}
+
+// ---------- candle / pressure ----------
+const CANDLE = { x:246, y:180 };
+const CANDLE_SECONDS = 75;
+let candle = CANDLE_SECONDS;
+
+// ---------- state ----------
+let state = 'play';   // play | dead | won
+let endT = 0;
+let found = false;
+let toast = null;     // {text, t}
+
+function say(t){ toast = { text:t, t:2.6 }; }
+
+// ---------- drawing ----------
+function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x|0,y|0,w|0,h|0); }
+
+function drawRoom(light){
+  // wall + floor
+  px(0,0,W,WALL_Y, light.wall);
+  px(0,WALL_Y,W,H-WALL_Y, light.floor);
+  // floorboards
+  for(let y=WALL_Y+8; y<H; y+=11) px(0,y,W,1, light.board);
+  for(let x=10; x<W; x+=46) px(x,WALL_Y,1,H-WALL_Y, light.board);
+  // wall panel line + skirting
+  px(0,WALL_Y,W,3, light.skirt);
+  // window (dim moonlight)
+  px(52,34,54,44, light.winIn);
+  px(48,30,62,3, light.winFr); px(48,78,62,3, light.winFr);
+  px(48,30,3,51, light.winFr); px(107,30,3,51, light.winFr);
+  px(77,30,3,51, light.winFr); px(48,53,62,3, light.winFr);
+  px(58,42,10,8, light.moon); px(88,60,12,10, light.moon2);
+
+  // -- spots (each a distinct silhouette) --
+  // hearth
+  px(60,138,44,28, light.stone);
+  px(66,146,32,20, light.hole);
+  px(74,150,16,12, light.ashcol);
+  px(60,132,48,6, light.mantel);
+  // desk
+  px(112,150,64,6, light.wood);
+  px(116,156,6,26, light.wood); px(166,156,6,26, light.wood);
+  px(128,158,32,14, light.wood2); px(160,158,12,14, light.wood2); // drawers
+  px(140,163,8,3, light.brass);
+  // scratch marks on floor by desk
+  px(126,186,3,7, light.scratch); px(133,188,2,5, light.scratch); px(139,186,3,6, light.scratch);
+  // grandfather clock
+  px(396,118,30,10, light.wood);
+  px(400,128,22,48, light.wood2);
+  px(404,132,14,16, light.clockface);
+  px(410,140,2,6, light.hand); px(411,139,6,2, light.hand);
+  px(404,166,14,10, light.wood);
+  // cupboard
+  px(312,128,44,52, light.wood);
+  px(314,130,40,48, light.wood2);
+  px(333,130,2,48, light.wood);
+  px(326,152,3,3, light.brass); px(340,152,3,3, light.brass);
+  // ash pile
+  px(216,196,34,12, light.ashcol);
+  px(222,192,22,6, light.ashcol);
+  // candlestick
+  px(CANDLE.x-2, CANDLE.y+2, 8, 10, light.brass);
+  px(CANDLE.x, CANDLE.y-12, 4, 14, light.wax);
+
+  // candle flame (size = remaining)
+  const f = Math.max(0.15, candle/CANDLE_SECONDS);
+  const fl = 14*f+3;
+  const flick = Math.sin(performance.now()/90)*1.5;
+  ctx.globalAlpha = Math.min(1, 0.55+f*0.45);
+  px(CANDLE.x-1+flick*0.5, CANDLE.y-14-fl+4, 6, fl, '#ffb347');
+  px(CANDLE.x+flick*0.5, CANDLE.y-10-fl+6, 4, fl*0.55, '#fff3b0');
+  ctx.globalAlpha = 1;
+
+  // room-level darkness grows as candle dies
+  const dark = 1 - (candle/CANDLE_SECONDS);
+  ctx.fillStyle = `rgba(6,4,12,${0.65*dark})`;
+  ctx.fillRect(0,0,W,H);
+  // warm pool of light around candle shrinking
+  const poolR = 60 + 220*f;
+  const g = ctx.createRadialGradient(CANDLE.x, CANDLE.y-8, 6, CANDLE.x, CANDLE.y-8, poolR);
+  g.addColorStop(0,'rgba(255,190,90,0.30)'); g.addColorStop(1,'rgba(255,190,90,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+function drawFox(){
+  const x=fox.x, y=fox.y, d=fox.dir;
+  const sniff = searching ? Math.sin(performance.now()/120)*1.5 : 0;
+  // body
+  px(x-9,y-8,18,10,'#d95f2b');
+  px(x-9,y+2,18,3,'#b64a20');
+  // tail
+  const tw = d>0?-1:1;
+  px(x+tw*12, y-6, 8,4, '#d95f2b');
+  px(x+tw*18, y-8, 5,5, '#f2f2f2');
+  // head
+  const hx = x + d*8;
+  px(hx-5, y-13, 11,9, '#e8763a');
+  // ears
+  px(hx-5, y-16, 3,4, '#e8763a'); px(hx+2, y-16, 3,4, '#e8763a');
+  px(hx-4, y-15, 1,2, '#5a2d16'); px(hx+3, y-15, 1,2, '#5a2d16');
+  // snout + nose
+  px(hx+d*5, y-10, 4,4, '#f2f2f2');
+  px(hx+d*8, y-9, 2,2, '#221510');
+  // eye
+  px(hx+d*2, y-11, 2,2, '#1d1208');
+  // legs (walk anim)
+  const step = Math.sin(fox.anim)>0?1:0;
+  px(x-8,y+5,3,5, step?'#b64a20':'#93391a');
+  px(x+5,y+5,3,5, step?'#93391a':'#b64a20');
+  if(searching){ // nose-down sniff bob
+    px(hx+d*5, y-8+sniff, 4,4, '#f2f2f2');
+  }
+  // shadow
+  ctx.globalAlpha=.25; px(x-9,y+10,19,3,'#000'); ctx.globalAlpha=1;
+}
+
+function drawSpotGlow(){
+  // highlight the nearest in-range spot: a soft pulse + name label
+  let best=-1, bd=42;
+  SPOTS.forEach((s,j)=>{ const c=spotCenter(j); const d=Math.hypot(fox.x-c.x, fox.y-c.y); if(d<bd){bd=d;best=j;} });
+  if(best<0) return;
+  const s = SPOTS[best];
+  const pulse = 0.5+0.5*Math.sin(performance.now()/250);
+  ctx.strokeStyle = `rgba(255,220,130,${0.35+0.3*pulse})`;
+  ctx.setLineDash([3,3]);
+  ctx.strokeRect(s.x-4, s.y-4, s.w+8, s.h+8);
+  ctx.setLineDash([]);
+  ctx.font = '9px monospace';
+  ctx.fillStyle = '#ffe9b8';
+  ctx.textAlign='center';
+  ctx.fillText(s.name, s.x+s.w/2, s.y-8);
+  if(!searching && !searched[best]) ctx.fillText('search?', s.x+s.w/2, s.y+s.h+14);
+  if(searched[best]) { ctx.fillStyle='#8f88a0'; ctx.fillText('searched', s.x+s.w/2, s.y+s.h+14); }
+}
+
+function drawSearchRing(){
+  if(!searching) return;
+  const c = spotCenter(searching.i);
+  ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y-4, 16, -Math.PI/2, -Math.PI/2 + (searching.t/1.2)*Math.PI*2);
+  ctx.stroke(); ctx.lineWidth=1;
+}
+
+function drawTreasure(x,y){
+  // small brass key
+  px(x,y,10,3,'#d9a441'); px(x+8,y+1,5,2,'#d9a441');
+  px(x+10,y-2,2,3,'#d9a441'); px(x+10,y+4,2,3,'#d9a441');
+  const bob = Math.sin(performance.now()/300)*2;
+  ctx.globalAlpha=0.5; px(x-2,y+6+bob,14,2,'#fff3b0'); ctx.globalAlpha=1;
+}
+
+// ---------- HUD ----------
+function drawHUD(){
+  // candle meter
+  px(12,12,96,8,'#1b1626');
+  const w = 92*(candle/CANDLE_SECONDS);
+  px(14,14,w,4, w<25?'#e05c4a':'#ffb347');
+  px(12,12,96,1,'#3a3350'); px(12,19,96,1,'#3a3350');
+  ctx.font='10px monospace'; ctx.fillStyle='#9b93b0'; ctx.textAlign='left';
+  ctx.fillText('the candle', 12, 32);
+  // toast
+  if(toast){
+    ctx.font='10px monospace'; ctx.textAlign='center';
+    const a = Math.min(1, toast.t);
+    ctx.fillStyle = `rgba(20,16,30,${0.85*a})`;
+    const tw2 = ctx.measureText(toast.text).width;
+    ctx.fillRect(W/2-tw2/2-10, 38, tw2+20, 20);
+    ctx.fillStyle = `rgba(255,233,184,${a})`;
+    ctx.fillText(toast.text, W/2, 52);
+  }
+}
+
+function drawEnd(win){
+  ctx.fillStyle='rgba(8,5,14,0.82)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.font='14px monospace'; ctx.fillStyle = win?'#ffe9b8':'#a9a2bc';
+  ctx.fillText(win? 'a small brass key. it was in the drawer all along.':'the candle dies. the room goes out.', W/2, H/2-18);
+  ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
+  ctx.fillText(win? 'room 01 — core verb test' : 'tap or press SPACE to relight and try again', W/2, H/2+6);
+  if(win){ drawTreasure(W/2-6, H/2+22); }
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(state==='play'){
+    // movement
+    let dx=0, dy=0;
+    if(keys['arrowleft']||keys['a']) dx-=1;
+    if(keys['arrowright']||keys['d']) dx+=1;
+    if(keys['arrowup']||keys['w']) dy-=1;
+    if(keys['arrowdown']||keys['s']) dy+=1;
+    if(tapTarget){
+      const tx=tapTarget.x-fox.x, ty=tapTarget.y-fox.y, d=Math.hypot(tx,ty);
+      if(d<4){ if(tapTarget.then!==null && nearSpot(tapTarget.then)===false && Math.hypot(fox.x-SPOTS[tapTarget.then].x-SPOTS[tapTarget.then].w/2, fox.y-SPOTS[tapTarget.then].y-SPOTS[tapTarget.then].h/2)<46) trySearch(tapTarget.then); tapTarget=null; }
+      else { dx=tx/d; dy=ty/d; }
+    }
+    const sp = 62;
+    if(dx||dy){
+      const n = Math.hypot(dx,dy); dx/=n; dy/=n;
+      fox.x = Math.max(20, Math.min(W-20, fox.x+dx*sp*dt));
+      fox.y = Math.max(WALL_Y+16, Math.min(H-14, fox.y+dy*sp*dt*0.72));
+      if(dx) fox.dir = dx>0?1:-1;
+      fox.anim += dt*10;
+      tapTarget=null;
+    }
+    // search progress
+    if(searching){
+      searching.t += dt;
+      if(searching.t>=1.2){
+        const i = searching.i;
+        if(i===TREASURE_SPOT && !found){
+          found = true; state='won';
+        } else {
+          say(FLAVOR[i]);
+          searched[i]=true;
+        }
+        searching=null;
+      }
+    }
+    // candle
+    candle -= dt;
+    if(candle<=0){ candle=0; state='dead'; }
+  } else {
+    endT += dt;
+    if(state!=='play' && endT>0.8 && (Object.keys(keys).some(k=>keys[k]) || lastTap)){
+      // relight (from dead OR won)
+      candle=CANDLE_SECONDS; state='play'; endT=0; searched=searched.map(()=>false); found=false; toast=null;
+    }
+  }
+  if(toast){ toast.t-=dt; if(toast.t<=0) toast=null; }
+
+  // draw
+  const light = {
+    wall:'#2a2138', floor:'#3a2c3e', board:'#332739', skirt:'#1d1729',
+    winIn:'#161223', winFr:'#443759', moon:'#8f9fd9', moon2:'#7d8dc7',
+    stone:'#443759', hole:'#191322', ashcol:'#6e6478', mantel:'#55456b',
+    wood:'#5a4630', wood2:'#4a3a28', brass:'#d9a441', clockface:'#e8e2d0',
+    hand:'#221a2c', wax:'#e8e2d0', scratch:'#8f88a0'
+  };
+  ctx.clearRect(0,0,W,H);
+  drawRoom(light);
+  drawSpotGlow();
+  drawFox();
+  drawSearchRing();
+  if(state==='won') drawTreasure(120+28, 140);
+  drawHUD();
+  if(state!=='play') drawEnd(state==='won');
+
+  // tap relight tracking
+  lastTap = false;
+  requestAnimationFrame(tick);
+}
+let lastTap=false;
+cv.addEventListener('pointerdown', ()=>{ lastTap=true; });
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
