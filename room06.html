@@ -544,14 +544,22 @@ function draw(){
   // contextual guidance (progressive disclosure)
   let hint = null;
   if(scene==='den'){
-    if(!save.flags.denIntro && idleT>10) hint = 'something hums, top right.';
+    if(!save.flags.denIntro && idleT>8) hint = 'walk to the glowing ring. it wants to be found.';
+  } else if(!fragments[scene]){
+    hint = idleT>5 ? 'search the blocks. one of them glows warm.' : null;
+    if(alert>0.15) hint = 'the auditor is close. stay out of its light.';
   } else {
-    if(!save.flags.nodeAIntro && idleT>6) hint = 'search the blocks.';
-    else if(!fragments[scene] && save.flags.nodeAIntro && idleT>10) hint = 'the gate remembers your name now.';
+    hint = 'the gate is open. head right.';
   }
-  if(hint && state==='play'){
-    ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillStyle='rgba(180,200,190,0.7)';
-    ctx.fillText(hint, W/2, H-24);
+  if(hint && state==='play' && !inDen || (inDen && hint && state==='play')){
+    ctx.font='10px monospace'; ctx.textAlign='center';
+    const w2 = ctx.measureText(hint).width + 24;
+    ctx.fillStyle='rgba(6,10,14,0.88)';
+    ctx.fillRect(W/2-w2/2, H-36, w2, 22);
+    ctx.strokeStyle='rgba(57,242,160,0.35)';
+    ctx.strokeRect(W/2-w2/2, H-36, w2, 22);
+    ctx.fillStyle='#d5e8dd';
+    ctx.fillText(hint, W/2, H-21);
   }
 
   // den: warm core light + at-rest text
