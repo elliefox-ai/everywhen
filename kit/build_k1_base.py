@@ -5,7 +5,7 @@ Generates:
   kit/sheets/kit-base.png   alpha sprite sheet (tiles, traces, boundary,
                             root port, gate, readouts, packets, cables)
   kit/manifest.json         sprite rects + anchors (merged, K1 entries)
-  kit/snapshots/node-a-k1-base.png / -2x.png
+  snapshots/node-a-k1-base.png / -2x.png
                             node-a recomposed empty on the K0 arrangement,
                             cache footprints ghosted for review
 
@@ -213,7 +213,7 @@ FOOTPRINTS = [  # K0 arrangement v1: (x, y, w, h, label)
 ]
 
 
-def compose_scene():
+def compose_scene(ghosts=True, annotations=True):
     W, H = 480, 300
     img = Image.new('RGB', (W, H), VOID0)
     d = ImageDraw.Draw(img, 'RGBA')
@@ -247,7 +247,8 @@ def compose_scene():
         d.line([cx, 193, cx + 7, 200, cx, 207], fill=PLANE3, width=2)
     for px in (96, 216, 336, 420):
         packet(d, px, 200)
-    d.text((196, 218), 'bus lane', font=mono(9), fill=DIM)
+    if annotations:
+        d.text((196, 218), 'bus lane', font=mono(9), fill=DIM)
     # aisle guide lines north/south
     for gy in (104, 272):
         for gx in range(28, 440, 12):
@@ -263,21 +264,23 @@ def compose_scene():
     for i, rx in enumerate((150, 238, 326)):
         d.line([rx + 36, 16, rx + 36, 24], fill=TRACE)
         readout(d, rx, 24, i)
-    d.text((24, 84), 'node-a / archive', font=mono(10), fill=TEXT)
-    d.text((24, 60), 'auditor on patrol', font=mono(9), fill=DIM)
+    if annotations:
+        d.text((24, 84), 'node-a / archive', font=mono(10), fill=TEXT)
+        d.text((24, 60), 'auditor on patrol', font=mono(9), fill=DIM)
     # cache footprint ghosts (K2 lands here)
-    for x, y, w, h, label in FOOTPRINTS:
+    for x, y, w, h, label in (FOOTPRINTS if ghosts else []):
         d.rectangle([x, y, x + w, y + h], fill=(16, 40, 56, 90))
         dashed_rect(d, x, y, w, h, TRACE)
         d.text((x + 4, y + h - 12), label, font=mono(9), fill=DIM)
     # root port + gate (K0 positions)
     root_port(d, 16, 150)
-    d.text((16, 138), 'root', font=mono(9), fill=GREEN)
+    d.text((16, 138), 'root' if annotations else '', font=mono(9), fill=GREEN)
     gate(d, 436, 150, locked=True)
-    d.text((392, 138), 'root/doors', font=mono(9), fill=(170, 155, 210))
+    d.text((392, 138), 'root/doors' if annotations else '', font=mono(9), fill=(170, 155, 210))
     # fox entry marker (cast lands K3)
-    d.ellipse([54, 244, 66, 256], outline=AMBER, width=1)
-    d.text((30, 262), 'fox entry', font=mono(9), fill=AMBER)
+    if annotations:
+        d.ellipse([54, 244, 66, 256], outline=AMBER, width=1)
+        d.text((30, 262), 'fox entry', font=mono(9), fill=AMBER)
     # floor glints (1-in-5 warm)
     for i in range(26):
         gx, gy = rng.randrange(24, 456), rng.randrange(96, 282)

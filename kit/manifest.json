@@ -174,6 +174,736 @@
    },
    "sheet": "kit-base.png"
   },
+  "mem-0x2a-ajar": {
+   "anchor": [
+    24,
+    42
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     41,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 36,
+    "w": 48
+   },
+   "interact": [
+    0,
+    -18
+   ],
+   "occluder": {
+    "h": 42,
+    "w": 48,
+    "x": -24,
+    "y": -42
+   },
+   "rect": {
+    "h": 42,
+    "w": 48,
+    "x": 52,
+    "y": 2
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x2a-closed": {
+   "anchor": [
+    24,
+    42
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     41,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 36,
+    "w": 48
+   },
+   "interact": [
+    0,
+    -18
+   ],
+   "occluder": {
+    "h": 42,
+    "w": 48,
+    "x": -24,
+    "y": -42
+   },
+   "rect": {
+    "h": 42,
+    "w": 48,
+    "x": 2,
+    "y": 2
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x2a-reflection": {
+   "anchor": [
+    24,
+    0
+   ],
+   "footprint": {
+    "h": 15,
+    "w": 48
+   },
+   "rect": {
+    "h": 15,
+    "w": 48,
+    "x": 152,
+    "y": 2
+   },
+   "sheet": "kit-blocks.png"
+  },
+  "mem-0x2a-searched": {
+   "anchor": [
+    24,
+    42
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     41,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 36,
+    "w": 48
+   },
+   "interact": [
+    0,
+    -18
+   ],
+   "occluder": {
+    "h": 42,
+    "w": 48,
+    "x": -24,
+    "y": -42
+   },
+   "rect": {
+    "h": 42,
+    "w": 48,
+    "x": 102,
+    "y": 2
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x2b-ajar": {
+   "anchor": [
+    23,
+    64
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     39,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 58,
+    "w": 46
+   },
+   "interact": [
+    0,
+    -29
+   ],
+   "occluder": {
+    "h": 64,
+    "w": 46,
+    "x": -23,
+    "y": -64
+   },
+   "rect": {
+    "h": 64,
+    "w": 46,
+    "x": 2,
+    "y": 68
+   },
+   "reflection_h": 24,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x2b-closed": {
+   "anchor": [
+    23,
+    64
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     39,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 58,
+    "w": 46
+   },
+   "interact": [
+    0,
+    -29
+   ],
+   "occluder": {
+    "h": 64,
+    "w": 46,
+    "x": -23,
+    "y": -64
+   },
+   "rect": {
+    "h": 64,
+    "w": 46,
+    "x": 202,
+    "y": 2
+   },
+   "reflection_h": 24,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x2b-reflection": {
+   "anchor": [
+    23,
+    0
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 46
+   },
+   "rect": {
+    "h": 24,
+    "w": 46,
+    "x": 98,
+    "y": 68
+   },
+   "sheet": "kit-blocks.png"
+  },
+  "mem-0x2b-searched": {
+   "anchor": [
+    23,
+    64
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     39,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 58,
+    "w": 46
+   },
+   "interact": [
+    0,
+    -29
+   ],
+   "occluder": {
+    "h": 64,
+    "w": 46,
+    "x": -23,
+    "y": -64
+   },
+   "rect": {
+    "h": 64,
+    "w": 46,
+    "x": 50,
+    "y": 68
+   },
+   "reflection_h": 24,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x31-ajar": {
+   "anchor": [
+    32,
+    38
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     57,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 64
+   },
+   "interact": [
+    0,
+    -16
+   ],
+   "occluder": {
+    "h": 38,
+    "w": 64,
+    "x": -32,
+    "y": -38
+   },
+   "rect": {
+    "h": 38,
+    "w": 64,
+    "x": 100,
+    "y": 150
+   },
+   "reflection_h": 14,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x31-closed": {
+   "anchor": [
+    32,
+    38
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     57,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 64
+   },
+   "interact": [
+    0,
+    -16
+   ],
+   "occluder": {
+    "h": 38,
+    "w": 64,
+    "x": -32,
+    "y": -38
+   },
+   "rect": {
+    "h": 38,
+    "w": 64,
+    "x": 34,
+    "y": 150
+   },
+   "reflection_h": 14,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x31-reflection": {
+   "anchor": [
+    32,
+    0
+   ],
+   "footprint": {
+    "h": 14,
+    "w": 64
+   },
+   "rect": {
+    "h": 14,
+    "w": 64,
+    "x": 2,
+    "y": 190
+   },
+   "sheet": "kit-blocks.png"
+  },
+  "mem-0x31-searched": {
+   "anchor": [
+    32,
+    38
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     57,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 64
+   },
+   "interact": [
+    0,
+    -16
+   ],
+   "occluder": {
+    "h": 38,
+    "w": 64,
+    "x": -32,
+    "y": -38
+   },
+   "rect": {
+    "h": 38,
+    "w": 64,
+    "x": 166,
+    "y": 150
+   },
+   "reflection_h": 14,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x32-ajar": {
+   "anchor": [
+    38,
+    40
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     69,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 34,
+    "w": 76
+   },
+   "interact": [
+    0,
+    -17
+   ],
+   "occluder": {
+    "h": 40,
+    "w": 76,
+    "x": -38,
+    "y": -40
+   },
+   "rect": {
+    "h": 40,
+    "w": 76,
+    "x": 146,
+    "y": 190
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x32-closed": {
+   "anchor": [
+    38,
+    40
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     69,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 34,
+    "w": 76
+   },
+   "interact": [
+    0,
+    -17
+   ],
+   "occluder": {
+    "h": 40,
+    "w": 76,
+    "x": -38,
+    "y": -40
+   },
+   "rect": {
+    "h": 40,
+    "w": 76,
+    "x": 68,
+    "y": 190
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "mem-0x32-reflection": {
+   "anchor": [
+    38,
+    0
+   ],
+   "footprint": {
+    "h": 15,
+    "w": 76
+   },
+   "rect": {
+    "h": 15,
+    "w": 76,
+    "x": 80,
+    "y": 232
+   },
+   "sheet": "kit-blocks.png"
+  },
+  "mem-0x32-searched": {
+   "anchor": [
+    38,
+    40
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     69,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 34,
+    "w": 76
+   },
+   "interact": [
+    0,
+    -17
+   ],
+   "occluder": {
+    "h": 40,
+    "w": 76,
+    "x": -38,
+    "y": -40
+   },
+   "rect": {
+    "h": 40,
+    "w": 76,
+    "x": 2,
+    "y": 232
+   },
+   "reflection_h": 15,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "monolith-ajar": {
+   "anchor": [
+    15,
+    80
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     23,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 74,
+    "w": 30
+   },
+   "interact": [
+    0,
+    -37
+   ],
+   "occluder": {
+    "h": 80,
+    "w": 30,
+    "x": -15,
+    "y": -80
+   },
+   "rect": {
+    "h": 80,
+    "w": 30,
+    "x": 178,
+    "y": 68
+   },
+   "reflection_h": 30,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "monolith-closed": {
+   "anchor": [
+    15,
+    80
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     23,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 74,
+    "w": 30
+   },
+   "interact": [
+    0,
+    -37
+   ],
+   "occluder": {
+    "h": 80,
+    "w": 30,
+    "x": -15,
+    "y": -80
+   },
+   "rect": {
+    "h": 80,
+    "w": 30,
+    "x": 146,
+    "y": 68
+   },
+   "reflection_h": 30,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
+  "monolith-reflection": {
+   "anchor": [
+    15,
+    0
+   ],
+   "footprint": {
+    "h": 30,
+    "w": 30
+   },
+   "rect": {
+    "h": 30,
+    "w": 30,
+    "x": 2,
+    "y": 150
+   },
+   "sheet": "kit-blocks.png"
+  },
+  "monolith-searched": {
+   "anchor": [
+    15,
+    80
+   ],
+   "emissive": [
+    [
+     3,
+     9
+    ],
+    [
+     23,
+     9
+    ]
+   ],
+   "footprint": {
+    "h": 74,
+    "w": 30
+   },
+   "interact": [
+    0,
+    -37
+   ],
+   "occluder": {
+    "h": 80,
+    "w": 30,
+    "x": -15,
+    "y": -80
+   },
+   "rect": {
+    "h": 80,
+    "w": 30,
+    "x": 210,
+    "y": 68
+   },
+   "reflection_h": 30,
+   "sheet": "kit-blocks.png",
+   "states": [
+    "closed",
+    "ajar",
+    "searched"
+   ]
+  },
   "packet": {
    "anchor": [
     4,
@@ -364,6 +1094,23 @@
     "y": 2
    },
    "sheet": "kit-base.png"
+  },
+  "truth-sparkle": {
+   "anchor": [
+    6,
+    6
+   ],
+   "footprint": {
+    "h": 12,
+    "w": 12
+   },
+   "rect": {
+    "h": 12,
+    "w": 12,
+    "x": 158,
+    "y": 232
+   },
+   "sheet": "kit-blocks.png"
   }
  },
  "version": 1
