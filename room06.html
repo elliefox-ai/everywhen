@@ -409,6 +409,15 @@ function blit(pl, overrideState){
 
 
 
+function stateSprite(pl){
+  const base = baseSprite(pl);
+  const idx = spotIndexForPlacement(scene, pl);
+  const decoyIdx = (TRUTH[scene]+2)%NODES[scene].spots.length;
+  if(searched[idx]) return base + '-searched';
+  if(idx===decoyIdx && !fragments[scene]) return base + '-ajar';
+  return base + '-closed';
+}
+
 function draw(){
   const inDen = scene==='den';
   // floor pass: dark teal field + plank hint
@@ -474,9 +483,7 @@ function draw(){
   } else {
     // den objects from root placements (object layer)
     for(const pl of layouts.rooms.root.placements.filter(x=>x.role!=='dais' && x.role!=='core')){
-      let name = pl.sprite;
-      if(pl.role==='uplink') name = working ? 'uplink-active' : 'uplink-idle';
-      drawList.push({ name, x: pl.foot[0], y: pl.foot[1] });
+      try { kit.drawSprite(ctx, pl.sprite, pl.foot[0], pl.foot[1]); } catch(e){}
     }
   }
   // fox: footpoint ~ y+12
