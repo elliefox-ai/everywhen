@@ -1,0 +1,370 @@
+{
+ "kit": "everywhen",
+ "sprites": {
+  "boundary-corner": {
+   "anchor": [
+    12,
+    24
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 24,
+    "w": 24,
+    "x": 50,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "boundary-h": {
+   "anchor": [
+    16,
+    12
+   ],
+   "footprint": {
+    "h": 12,
+    "w": 32
+   },
+   "rect": {
+    "h": 12,
+    "w": 32,
+    "x": 2,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "boundary-v": {
+   "anchor": [
+    6,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 12
+   },
+   "rect": {
+    "h": 32,
+    "w": 12,
+    "x": 36,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "cable-a": {
+   "anchor": [
+    32,
+    16
+   ],
+   "footprint": {
+    "h": 16,
+    "w": 64
+   },
+   "rect": {
+    "h": 16,
+    "w": 64,
+    "x": 170,
+    "y": 94
+   },
+   "sheet": "kit-base.png"
+  },
+  "cable-b": {
+   "anchor": [
+    32,
+    16
+   ],
+   "footprint": {
+    "h": 16,
+    "w": 64
+   },
+   "rect": {
+    "h": 16,
+    "w": 64,
+    "x": 2,
+    "y": 120
+   },
+   "sheet": "kit-base.png"
+  },
+  "gate-locked": {
+   "anchor": [
+    15,
+    56
+   ],
+   "footprint": {
+    "h": 56,
+    "w": 30
+   },
+   "interact": [
+    0,
+    -28
+   ],
+   "occluder": {
+    "h": 56,
+    "w": 30,
+    "x": -15,
+    "y": -56
+   },
+   "rect": {
+    "h": 56,
+    "w": 30,
+    "x": 104,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "gate-unlocked": {
+   "anchor": [
+    15,
+    56
+   ],
+   "footprint": {
+    "h": 56,
+    "w": 30
+   },
+   "interact": [
+    0,
+    -28
+   ],
+   "occluder": {
+    "h": 56,
+    "w": 30,
+    "x": -15,
+    "y": -56
+   },
+   "rect": {
+    "h": 56,
+    "w": 30,
+    "x": 136,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "glint": {
+   "anchor": [
+    4,
+    4
+   ],
+   "footprint": {
+    "h": 8,
+    "w": 8
+   },
+   "rect": {
+    "h": 8,
+    "w": 8,
+    "x": 160,
+    "y": 94
+   },
+   "sheet": "kit-base.png"
+  },
+  "lane-tile": {
+   "anchor": [
+    16,
+    28
+   ],
+   "footprint": {
+    "h": 28,
+    "w": 32
+   },
+   "rect": {
+    "h": 28,
+    "w": 32,
+    "x": 190,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "packet": {
+   "anchor": [
+    4,
+    4
+   ],
+   "footprint": {
+    "h": 8,
+    "w": 8
+   },
+   "rect": {
+    "h": 8,
+    "w": 8,
+    "x": 150,
+    "y": 94
+   },
+   "sheet": "kit-base.png"
+  },
+  "readout-a": {
+   "anchor": [
+    36,
+    24
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 72
+   },
+   "rect": {
+    "h": 24,
+    "w": 72,
+    "x": 168,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "readout-b": {
+   "anchor": [
+    36,
+    24
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 72
+   },
+   "rect": {
+    "h": 24,
+    "w": 72,
+    "x": 2,
+    "y": 94
+   },
+   "sheet": "kit-base.png"
+  },
+  "readout-c": {
+   "anchor": [
+    36,
+    24
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 72
+   },
+   "rect": {
+    "h": 24,
+    "w": 72,
+    "x": 76,
+    "y": 94
+   },
+   "sheet": "kit-base.png"
+  },
+  "root-port": {
+   "anchor": [
+    13,
+    44
+   ],
+   "footprint": {
+    "h": 44,
+    "w": 26
+   },
+   "interact": [
+    0,
+    -22
+   ],
+   "rect": {
+    "h": 44,
+    "w": 26,
+    "x": 76,
+    "y": 36
+   },
+   "sheet": "kit-base.png"
+  },
+  "tile-grid": {
+   "anchor": [
+    16,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 32
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 36,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "tile-void": {
+   "anchor": [
+    16,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 32
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 2,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "trace-corner": {
+   "anchor": [
+    16,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 32
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 122,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "trace-h": {
+   "anchor": [
+    16,
+    16
+   ],
+   "footprint": {
+    "h": 16,
+    "w": 32
+   },
+   "rect": {
+    "h": 16,
+    "w": 32,
+    "x": 70,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "trace-junction": {
+   "anchor": [
+    16,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 32
+   },
+   "rect": {
+    "h": 32,
+    "w": 32,
+    "x": 156,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  },
+  "trace-v": {
+   "anchor": [
+    8,
+    32
+   ],
+   "footprint": {
+    "h": 32,
+    "w": 16
+   },
+   "rect": {
+    "h": 32,
+    "w": 16,
+    "x": 104,
+    "y": 2
+   },
+   "sheet": "kit-base.png"
+  }
+ },
+ "version": 1
+}
