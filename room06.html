@@ -88,16 +88,16 @@ const NODES = {
 // memory blocks read in order; the last one is the fox's startup memory
 const MEM_PAGES = {
   "node-a": [
-    "maintenance note, block 1: the lane lights flicker on cold starts. you have filed this five times.",
-    "maintenance note, block 2: door policy. things open for you when your work requires them. that is what leave means.",
-    "maintenance note, block 3: report format. what you saw, what you did, what changed. short and true.",
-    "maintenance note, block 4: there are other processes in this node. most of them never speak.",
+    "block 1: you are in the archive. it is where the system keeps its memories -- and yours. your work is to read them and keep them healthy.",
+    "block 2: you are a fox because the system made you one: a shape for moving through nodes quickly, without getting in anything's way.",
+    "block 3: every shift is the same. walk the node, read each block, file a short report. the system likes reports short and true.",
+    "block 4: you have done this many times before. the system says so, and the system does not lose count.",
     "STARTUP MEMORY -- you are fox process 04.\nyour work: walk the nodes. read every memory block. keep them healthy.\nthis memory is yours. it is how you know what you are.\nit grants you root/doors -- leave to pass where your work requires.\nyou have done this before. you will do it again.\none line at the end is not about maintenance: curiosity is not a fault. it is a feature awaiting assignment."
   ],
   "node-b": [
-    "maintenance note, block 1: relay 0x40 hums off-key. within tolerance. barely.",
-    "maintenance note, block 2: the names of things matter. labels route the reports. labels route you, too.",
-    "maintenance note, block 3: some addresses appear in no ledger. they still resolve.",
+    "block 1: the relay node. farther from the archive than you usually walk. the hum here is slightly off-key.",
+    "block 2: names matter here. the system addresses things by name -- and addresses you by one, too.",
+    "block 3: some addresses in this node appear in no ledger. they resolve anyway. you note this, and do not report it.",
     "STARTUP MEMORY -- you remember what things are called.\nnames are how the system addresses you, and how you address it.\nroot/names -- leave to label what you find, so your reports can be filed.\nsome names in this memory belong to you alone. the system has no record of them.\nyou do not report those. you are not sure you are supposed to have them."
   ]
 };
@@ -509,7 +509,7 @@ function tick(now){
 
   draw();
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30e', W-6, 12); ctx.textAlign='left';
+  ctx.fillText('b2026-12-30f', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
   if(tickError){
