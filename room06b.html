@@ -125,7 +125,7 @@ const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(
 function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){
   dialog = { lines, idx: 0 };
   tapTarget = null;
-  if(!inDen && typeof guard !== 'undefined' && guard){
+  if(scene!=='den' && typeof guard !== 'undefined' && guard){
     guard.angle = Math.atan2(fox.y-guard.y, fox.x-guard.x); // face the fox: cutscene framing
   }
 }
