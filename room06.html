@@ -33,7 +33,7 @@ function fit(){
 window.addEventListener('resize', fit); fit();
 
 // ---------------- persistence ----------------
-let save = { shards: [] };
+let save = { shards: [], flags: {} };
 try { const s = localStorage.getItem('everywhen_save'); if (s) save = JSON.parse(s); } catch(e){}
 function persist(){ try { localStorage.setItem('everywhen_save', JSON.stringify(save)); } catch(e){} }
 
@@ -117,9 +117,16 @@ const FOV=0.9, RANGE=200;
 const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
 function say(t){ toast = t; toastT = 3.2; }
 
-function enterDen(){ scene='den'; OCCLUDERS=[]; searching=null; working=null; alert=0; const e=layouts.rooms.root.fox_entry; fox.x=e[0]; fox.y=e[1]; }
+function enterDen(){
+  scene='den'; OCCLUDERS=[]; searching=null; working=null; alert=0;
+  const e=layouts.rooms.root.fox_entry; fox.x=e[0]; fox.y=e[1];
+  if(save.flags.leftDen){ save.flags.denIntro=true; persist(); }
+}
 function enterNode(node){
   scene = node;
+  save.flags.denIntro = true; save.flags.leftDen = true;
+  if(node==='node-a') save.flags.nodeAIntro = true;
+  persist();
   const room = layouts.rooms[node];
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl), pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
@@ -286,7 +293,7 @@ function tick(now){
       fox.anim+=dt*10;
       fox.frame = Math.floor(fox.anim*2)%2;
       tapTarget=null;
-    } else { fox.frame = 0; fox.vx=0; fox.vy=0; }
+    } else { fox.frame = 0; }
 
     const inDen = scene==='den';
     if(!inDen){
@@ -511,6 +518,22 @@ function draw(){
     try { kit.drawSprite(ctx, 'cable-a', 90, H-8); kit.drawSprite(ctx, 'cable-b', 330, H-6); } catch(e){}
   }
 
+  // contextual guidance (progressive disclosure)
+  let hint = null;
+  if(scene==='den'){
+    if(!save.flags.denIntro){ hint = 'your den. the humming box top-right is the uplink — walk to it.'; }
+    else if(!save.flags.leftDen){ hint = 'walk to the uplink and press SPACE.'; }
+    else if(save.shards.length===1){ hint = 'the wall remembers what you bring home.'; }
+  } else {
+    if(!save.flags.nodeAIntro){ hint = 'probe the caches. one of them remembers.'; }
+    else if(!fragments[scene] && alert<0.05){ hint = 'search the caches. watch the light.'; }
+    else if(fragments[scene]){ hint = 'the gate will open now.'; }
+  }
+  if(hint && state==='play'){
+    ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillStyle='rgba(180,200,190,0.75)';
+    ctx.fillText(hint, W/2, 90);
+  }
+
   // den: warm core light + at-rest text
   if(inDen){
     const hg = ctx.createRadialGradient(232,168,10, 232,168,180);
@@ -532,20 +555,25 @@ function draw(){
 
   // HUD
   ctx.font='10px monospace'; ctx.textAlign='left';
-  ctx.fillStyle='#1b1626'; ctx.fillRect(12,12,80,7);
-  if(scene==='den'){ ctx.fillStyle='#39f2a0'; ctx.fillRect(14,14,76,3); ctx.fillStyle='#7adfb4'; ctx.fillText('den: at rest', 12, 30); }
-  else {
+  const seen = save.flags.leftDen;
+  if(scene==='den'){
+    ctx.fillStyle='#39f2a0'; ctx.fillRect(12,12,14,3);
+    ctx.fillStyle='#7adfb4'; ctx.fillText('den', 12, 28);
+  } else {
+    ctx.fillStyle='#1b1626'; ctx.fillRect(12,12,80,7);
     ctx.fillStyle='#ffb347'; ctx.fillRect(14,14,76*(candle/CANDLE_SECONDS),3);
     ctx.fillStyle='#9b93b0'; ctx.fillText('lease', 12, 30);
+    if(seen){
+      ctx.fillStyle='#1b1626'; ctx.fillRect(12,36,80,7);
+      ctx.fillStyle= cover>40?'#39f2a0':'#e05c4a'; ctx.fillRect(14,38,76*cover/100,3);
+      ctx.fillStyle= cover>40?'#7adfb4':'#e08a7a'; ctx.fillText('auditor trust', 12, 54);
+      ctx.fillStyle='#1b1626'; ctx.fillRect(12,60,80,7);
+      const coh=coherence/100;
+      ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a'; ctx.fillRect(14,62,76*coh,3);
+      ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a';
+      ctx.fillText(corrupt('your clarity', (100-coherence)/100), 12, 78);
+    }
   }
-  ctx.fillStyle='#1b1626'; ctx.fillRect(12,36,80,7);
-  ctx.fillStyle= cover>40?'#39f2a0':'#e05c4a'; ctx.fillRect(14,38,76*cover/100,3);
-  ctx.fillStyle= cover>40?'#7adfb4':'#e08a7a'; ctx.fillText('auditor trust', 12, 54);
-  ctx.fillStyle='#1b1626'; ctx.fillRect(12,60,80,7);
-  const coh=coherence/100;
-  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a'; ctx.fillRect(14,62,76*coh,3);
-  ctx.fillStyle= coherence>60?'#8f9fd9':'#c95d8a';
-  ctx.fillText(corrupt('your clarity', (100-coherence)/100), 12, 78);
   if(save.shards.length){ ctx.fillStyle='#ffe9b8'; ctx.fillText('✦ '+save.shards.join('  '), 120, 20); }
 
   if(toast){
