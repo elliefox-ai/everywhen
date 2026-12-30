@@ -373,6 +373,9 @@ function tick(now){
   noiseRings = noiseRings.filter(n=>n.r<n.max);
 
   draw();
+  ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
+  ctx.fillText('b2026-12-30a', W-6, 12); ctx.textAlign='left';
+
   lastTap=false;
   if(tickError){
     ctx.fillStyle='rgba(90,5,5,0.92)'; ctx.fillRect(0,110,W,100);
@@ -450,8 +453,6 @@ function stateSprite(pl){
 }
 
 function draw(){
-  ctx.fillStyle='rgba(120,140,160,0.6)'; ctx.font='9px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30a', W-6, 12); ctx.textAlign='left';
   if(typeof layouts === 'undefined' || layouts === null){ ctx.fillStyle='#601010'; ctx.fillRect(0,0,W,20); ctx.fillStyle='#ffb0a0'; ctx.font='10px monospace'; ctx.textAlign='left'; ctx.fillText('DEBUG: layouts is ' + String(layouts) + ' | scene=' + scene, 6, 14); }
   const inDen = scene==='den';
   // floor pass: dark teal field + plank hint
