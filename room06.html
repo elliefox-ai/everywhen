@@ -488,8 +488,17 @@ function draw(){
     const ring = frac>0.6? 'lease-ring-full' : frac>0.3? 'lease-ring-mid' : 'lease-ring-low';
     drawList.push({ name: ring, x: fox.x, y: fox.y+12 });
   }
-  try { kit.drawSorted(ctx, drawList); }
-  catch(e){ drawErr = e.message; }
+  for(const d of [...drawList].sort((x,y)=>x.y-y.y)){
+    try { kit.drawSprite(ctx, d.name, d.x, d.y); }
+    catch(e){ drawErr = (drawErr?drawErr+' | ':'') + d.name + ': ' + e.message; }
+  }
+  if(drawErr){
+    ctx.fillStyle='rgba(80,10,10,0.85)'; ctx.fillRect(0,120,W,60);
+    ctx.fillStyle='#ffb0a0'; ctx.font='10px monospace'; ctx.textAlign='center';
+    ctx.fillText('draw error: '+drawErr, W/2, 145);
+  }
+  ctx.fillStyle='#ff4444'; ctx.fillRect(fox.x-1, fox.y-1, 3, 3);
+  if(scene!=='den'){ ctx.fillStyle='#44a0ff'; ctx.fillRect(guard.x-1, guard.y-1, 3, 3); }
   if(drawErr){
     ctx.fillStyle='rgba(80,10,10,0.85)'; ctx.fillRect(0,120,W,60);
     ctx.fillStyle='#ffb0a0'; ctx.font='10px monospace'; ctx.textAlign='center';
