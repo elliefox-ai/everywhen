@@ -57,10 +57,10 @@ const NODES = {
     spots: [
       { name:"relay/rack-1", x:70,  y:120, w:34, h:70, shape:"tall, thin, humming", kind:"a tall rack" },
       { name:"relay/rack-2", x:150, y:112, w:34, h:70, shape:"tall, thin, warm", kind:"another tall rack" },
-      { name:"cache/bin-3",  x:252, y:196, w:60, h:28, shape:"low, open, full", kind:"an open bin" },
-      { name:"cache/bin-7",  x:368, y:190, w:60, h:28, shape:"low, open, tidy", kind:"another open bin" }
+      { name:"cache/bin-3",  x:252, y:196, w:64, h:32, shape:"low, open, full", kind:"an open bin" },
+      { name:"cache/bin-7",  x:368, y:190, w:76, h:34, shape:"low, open, tidy", kind:"another open bin" }
     ],
-    waypoints: [[60,200],[240,124],[420,200],[420,124],[240,200],[60,124]],
+    waypoints: [[240,124],[420,150],[240,200],[30,150]],
     speed: 46,
     fragment: { permission: "root/names",
       vision: ["node-b: fragment archive mounted", "contents: 1 of 1 readable", "label: 'the memory of names'"],
