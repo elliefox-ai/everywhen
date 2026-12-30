@@ -170,25 +170,23 @@ function enterDen(){
 function enterNode(node){
   scene = node;
   save.flags.denIntro = true; save.flags.leftDen = true;
-  if(node==='node-a'){
-    if(!nodeAIntroDone){
-      nodeAIntroDone = true;
-      startDialog([
-        '[uplink complete — node-a / archive]',
-        'AUDITOR: process 04. you have maintenance due on the memory blocks.',
-        'AUDITOR: there have been intrusions. I am on heightened alert — stay in the lane.',
-        'AUDITOR: probe each block and log anything that glows.',
-        '(walk to a block and press SPACE. do not linger in my light.)',
-      ]);
-    }
-    save.flags.nodeAIntro = true;
-  }
   persist();
   const room = layouts.rooms[node];
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
   const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
   searched = {}; searching=null; working=null;
+  if(node==='node-a' && !nodeAIntroDone){
+    nodeAIntroDone = true;
+    startDialog([
+      '[uplink complete — node-a / archive]',
+      'AUDITOR: process 04. you have maintenance due on the memory blocks.',
+      'AUDITOR: there have been intrusions. I am on heightened alert — stay in the lane.',
+      'AUDITOR: probe each block and log anything that glows.',
+      '(walk to a block and press SPACE. do not linger in my light.)',
+    ]);
+  }
+  if(node==='node-a') save.flags.nodeAIntro = true;
 }
 
 // ---------------- geometry ----------------
@@ -311,6 +309,7 @@ let last=performance.now();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(dialog) dialog.talkT = (dialog.talkT||0) + dt;
+  if(dialog && fox.y > 232) fox.y = 232;
   try {
 
   if(state==='travel'){
@@ -395,7 +394,7 @@ function tick(now){
     if(!inDen && !dialog && inCone()){
       const rate = cover>40 ? 0.35 : 1.0;
       alert+=dt*rate;
-      if(alert>=1){ state='caught'; endT=0; coherence=Math.max(20, coherence-25); searching=null; working=null; }
+      if(alert>=1){ state='caught'; endT=0; confirmInput=false; lastTap=false; coherence=Math.max(20, coherence-25); searching=null; working=null; }
     } else alert=Math.max(0, alert-dt*0.5);
 
     // auto-travel via gate proximity
@@ -773,7 +772,13 @@ function drawEnd(text){
   ctx.fillStyle='rgba(8,10,12,0.84)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';
   ctx.font='13px monospace'; ctx.fillStyle='#a9a2bc';
-  ctx.fillText(text, W/2, H/2-20);
+  let dl=''; let dty=H/2-34;
+  for(const w of text.split(' ')){
+    const t2=dl?dl+' '+w:w;
+    if(ctx.measureText(t2).width > W-80){ ctx.fillText(dl, W/2, dty); dty+=18; dl=w; }
+    else dl=t2;
+  }
+  if(dl) ctx.fillText(dl, W/2, dty);
   ctx.font='10px monospace'; ctx.fillStyle='#6b6478';
   ctx.fillText('tap or press any key to continue', W/2, H/2+16);
 }
