@@ -84,6 +84,11 @@ if(TRUTH["node-a"] === undefined) {
 function cachePlacements(node){
   return layouts.rooms[node].placements.filter(pl => pl.role === 'cache');
 }
+function fpOf(pl){
+  if(fpOf(pl)) return fpOf(pl);
+  try { const sp = kit.sprite(baseSprite(pl)); if(sp && sfpOf(p)) return sfpOf(p); } catch(e){}
+  return { w: 48, h: 36 };
+}
 function spotIndexForPlacement(node, pl){
   const m = (pl.note || '').match(/cache\/([a-z0-9-]+)|relay\/([a-z0-9-]+)/i);
   const nm = m ? (m[1] || m[2]) : null;
@@ -218,7 +223,7 @@ function placementByRole(role){ const p = layouts.rooms.root.placements.find(x=>
 function placementByRoleIn(node, role){ return layouts.rooms[node].placements.find(x=>x.role===role); }
 function cachePlacementAt(sx, sy){
   return cachePlacements(scene).find(pl => {
-    const fp = pl.footprint; const cx = pl.foot[0], cy = pl.foot[1];
+    const fp = fpOf(pl); const cx = pl.foot[0], cy = pl.foot[1];
     return sx > cx-fp.w/2-12 && sx < cx+fp.w/2+12 && sy > cy-fp.h-16 && sy < cy+fp.h+14;
   });
 }
@@ -226,7 +231,7 @@ function cachePlacementAt(sx, sy){
 const EXIT_GATE = () => placementByRoleIn(scene, 'gate');
 const HOME_PAD = () => placementByRoleIn(scene, 'home');
 
-function nearCache(pl){ const fp=pl.footprint; return Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]) < Math.max(fp.w/2+20, 44); }
+function nearCache(pl){ const fp=fpOf(pl); return Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]) < Math.max(fp.w/2+20, 44); }
 
 function interact(pl){
   if(searching || working || travelT>0 || state!=='play') return;
@@ -245,7 +250,7 @@ function interact(pl){
     let best=null, bd=1e9;
     for(const p of cachePlacements(scene)){
       const d=Math.hypot(fox.x-p.foot[0], fox.y-p.foot[1]);
-      if(d<Math.max(p.footprint.w/2+24, 48) && d<bd){ bd=d; best=p; }
+      if(d<Math.max(fpOf(p).w/2+24, 48) && d<bd){ bd=d; best=p; }
     }
     if(!best) return; pl=best;
   }
@@ -586,16 +591,16 @@ function draw(){
     for(const pl of cachePlacements(scene)){
       const d = Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]);
       const idx = spotIndexForPlacement(scene, pl);
-      if(d < Math.max(pl.footprint.w/2+20, 44) && !searched[idx] && d<bd){ bd=d; best=pl; }
+      if(d < Math.max(fpOf(pl).w/2+20, 44) && !searched[idx] && d<bd){ bd=d; best=pl; }
     }
     if(best){
       ctx.font='10px monospace'; ctx.textAlign='center';
       const label = 'SPACE — search';
       const w2 = ctx.measureText(label).width + 16;
       const lx = Math.max(60, Math.min(W-60, best.foot[0]));
-      ctx.fillStyle='rgba(6,10,14,0.85)'; ctx.fillRect(lx-w2/2, best.foot[1]-best.footprint.h-30, w2, 18);
-      ctx.strokeStyle='rgba(57,242,160,0.4)'; ctx.strokeRect(lx-w2/2, best.foot[1]-best.footprint.h-30, w2, 18);
-      ctx.fillStyle='#d5e8dd'; ctx.fillText(label, lx, best.foot[1]-best.footprint.h-17);
+      ctx.fillStyle='rgba(6,10,14,0.85)'; ctx.fillRect(lx-w2/2, best.foot[1]-fpOf(best).h-30, w2, 18);
+      ctx.strokeStyle='rgba(57,242,160,0.4)'; ctx.strokeRect(lx-w2/2, best.foot[1]-fpOf(best).h-30, w2, 18);
+      ctx.fillStyle='#d5e8dd'; ctx.fillText(label, lx, best.foot[1]-fpOf(best).h-17);
     }
   }
   // foreground cables (kit-base)
