@@ -440,7 +440,7 @@ function tick(now){
       idleT += dt;
       // K6 idle: ping-pong 0-1-2-1 at ~400ms, ear-flick frame brief
       const t = idleT % 1.38;
-      fox.frame = t<0.4?0 : t<0.8?1 : t<0.98?2 : 1;
+      fox.idleFrame = t<0.4?0 : t<0.8?1 : t<0.98?2 : 1;
     }
 
     const inDen = scene==='den';
@@ -676,10 +676,10 @@ function draw(){
   else if(!inDen && !scene && false) foxName = 'fox-e-0';
   else {
     const creeping = !inDen && (alert>0.15 || (guard && Math.hypot(guard.x-fox.x,guard.y-fox.y)<110));
-    const moving = fox.frame !== undefined && idleT <= 0.05;
-    foxName = creeping && moving ? kit.foxSneakName(fox.vx, fox.vy, Math.floor(fox.anim/0.16)%2)
-            : creeping ? kit.foxSneakName(fox.vx, fox.vy, 0)
-            : kit.foxName(fox.vx, fox.vy, fox.frame);
+    const moving = idleT <= 0.05;
+    if(creeping) foxName = kit.foxSneakName(fox.vx, fox.vy, moving ? Math.floor(fox.anim/0.16)%2 : 0);
+    else if(moving) foxName = kit.foxName(fox.vx, fox.vy, fox.frame);
+    else foxName = kit.foxIdleName(fox.vx, fox.vy, fox.idleFrame || 0);
   }
   drawList.push({ name: foxName, x: fox.x, y: fox.y+12 });
   // lease ring in nodes
