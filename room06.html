@@ -154,7 +154,7 @@ let OCCLUDERS = [];
 const guard = { x:80, y:186, angle:0, sweep:0, wp:1, state:'patrol', target:null, pauseT:0, bob:0, vx:0, vy:0 };
 const FOV=0.9, RANGE=200;
 const saveShard = (perm) => { if(!save.shards.includes(perm)){ save.shards.push(perm); persist(); } };
-function say(t){ toast = t; toastT = 3.2; }function startDialog(lines){
+function say(t){ toast = t; toastT = 12; }function startDialog(lines){
   dialog = { lines, idx: 0, talkT: 0 };
   tapTarget = null;
   if(scene!=='den' && typeof guard !== 'undefined' && guard){
@@ -294,7 +294,7 @@ function inCone(){
 addEventListener('keydown', e=>{
   keys[e.key.toLowerCase()]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
-  if(e.key===' '||e.key.toLowerCase()==='e'){ if(dialog){ advanceDialog(); } else { interact(); } confirmInput=true; }
+  if(e.key===' '||e.key.toLowerCase()==='e'){ if(dialog){ advanceDialog(); } else if(toast){ toast=null; toastT=0; } else { interact(); } confirmInput=true; }
 });
 addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
 
@@ -303,6 +303,7 @@ cv.addEventListener('pointerdown', e=>{
   const r = cv.getBoundingClientRect();
   const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
   lastTap=true; confirmInput=true;
+  if(toast && !dialog){ toast=null; toastT=0; lastTap=false; }
   if(dialog){ advanceDialog(); return; }
   if(state!=='play') return;
   if(scene==='den'){
@@ -456,7 +457,9 @@ function tick(now){
         const idx = spotIndexForPlacement(scene, pl);
         const want = nextMemIdx();
         if(idx!==want){
-          say('not this one yet. the glowing block is next in line.');
+          const pg = MEM_PAGES[scene] || [];
+          if(searched[idx] && pg[idx]) say(pg[idx]); // reread on demand
+          else say('not this one yet. the glowing block is next in line.');
           searching=null;
         } else {
           cover=Math.max(0, cover-12);
