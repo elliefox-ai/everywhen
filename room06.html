@@ -302,7 +302,7 @@ function enterNode(node){
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
   const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
-  searched = {}; searching=null; working=null;
+  searched = (save.progress && save.progress[node]) || {}; searching=null; working=null;
   if(node==='node-a' && !nodeAIntroDone){
     nodeAIntroDone = true;
     startDialog([
@@ -370,7 +370,7 @@ cv.addEventListener('pointerdown', e=>{
     return;
   }
   const pl = cachePlacementAt(sx, sy);
-  if(pl){ interact(pl); return; }
+  if(pl && Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]) < Math.max(fpOf(pl).w/2+24, 48)){ interact(pl); return; } // same reach as SPACE
   const pad = placementByRoleIn(scene, 'port');
   if(pad && Math.hypot(sx-pad.foot[0], sy-pad.foot[1]) < 34){ goHome(); return; }
   const gate = placementByRoleIn(scene, 'gate');
@@ -530,10 +530,12 @@ function tick(now){
           else { SFX.deny(); say('not this one yet. the glowing block is next in line.'); }
           searching=null;
         } else {
-          cover=Math.max(0, cover-12);
+          if(cover>40 && cover-12<=40) say('your cover is spent. the auditor is wary now.');
+        cover=Math.max(0, cover-12);
           const pages = MEM_PAGES[scene] || [];
           const last = idx === pages.length-1;
           searched[idx]=true;
+          save.progress = save.progress || {}; save.progress[scene] = searched; persist();
           save.pages = save.pages || {};
           save.pages[scene] = Math.max(save.pages[scene]||0, idx+1);
           persist();
@@ -562,7 +564,7 @@ function tick(now){
 
     if(!inDen && !dialog) moveGuard(dt); // cutscene freeze
     if(!inDen && !dialog && inCone()){
-      const rate = (scene==='node-a') ? 0 : (searching ? 0.2 : (cover>40 ? 0.35 : 1.0)); // reading is the job: no suspicion in the initiation room
+      const rate = (scene==='node-a') ? (searching ? 0 : 0.22) : (searching ? 0.2 : (cover>40 ? 0.35 : 1.0)); // node-a: slow correction, never a catch
       alert+=dt*rate;
       if(alert>=1){
         if(scene==='node-a'){ // initiation room: the light corrects, it does not catch
@@ -891,7 +893,7 @@ function draw(){
     ctx.fillStyle='rgba(6,10,14,0.88)';
     ctx.fillRect(W/2-w2/2, 100, w2, 22);
     ctx.strokeStyle='rgba(57,242,160,0.35)';
-    ctx.strokeRect(W/2-w2/2, H-36, w2, 22);
+    ctx.strokeRect(W/2-w2/2, 100, w2, 22);
     ctx.fillStyle='#d5e8dd';
     ctx.fillText(hint, W/2, 115);
   }
