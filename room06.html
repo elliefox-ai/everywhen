@@ -309,7 +309,7 @@ function enterNode(node){
       '[uplink complete — node-a / archive]',
       'AUDITOR: process 04. you are awake. one of these blocks holds your startup memory.',
       'AUDITOR: read it, then begin your rounds. this is how every shift starts.',
-      'AUDITOR: do not stand in my light. probe in it if you must — but idle in it and I will notice.',
+      'AUDITOR: keep your rounds moving. if my light finds you idle, I will notice.',
       '(walk to a block and press SPACE. read them until you find your own memory.)',
     ]);
   }
@@ -424,7 +424,7 @@ function interact(pl){
   searching={pl, t:0}; SFX.hum(true);
   fox.dir = pl.foot[0] > fox.x ? 1 : -1;
   noiseRings.push({x:fox.x, y:fox.y, r:6, max:120});
-  if(Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){
+  if(scene!=='node-a' && Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){ // node-a: barks, never chases
     guard.state='investigate'; guard.target={x:fox.x, y:fox.y};
   }
 }
@@ -569,7 +569,7 @@ function tick(now){
       if(alert>=1){
         if(scene==='node-a'){ // initiation room: the light corrects, it does not catch
           alert=0; searching=null; working=null;
-          barkSay('you stood in my light too long, process 04. work around it, not inside it.');
+          barkSay('your process is stalling, process 04. the blocks await.');
         } else {
           state='caught'; endT=0; confirmInput=false; lastTap=false; coherence=Math.max(20, coherence-25); searching=null; working=null;
         }
