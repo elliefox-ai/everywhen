@@ -312,6 +312,9 @@ function enterNode(node){
 function inCone(){
   const dx=fox.x-guard.x, dy=fox.y-guard.y, d=Math.hypot(dx,dy);
   if(d>RANGE) return false;
+  // the home port is the fox's private line: approaches to it are unauditable
+  const pad = HOME_PAD();
+  if(pad && Math.hypot(fox.x-pad.foot[0], fox.y-pad.foot[1]) < 44) return false;
   let a=Math.atan2(dy,dx)-guard.angle;
   while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI;
   if(Math.abs(a)>FOV/2) return false;
