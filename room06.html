@@ -289,7 +289,7 @@ function enterNode(node){
   const lineCaches = cachePlacements(node);
   const nC = lineCaches.length;
   lineCaches.forEach((pl, i) => { pl.foot = [70 + i * (320/(nC-1||1)), 148]; }); // above the bus lane: the lane reads as the path, blocks as stations
-  const portPl = layouts.rooms[node].placements.find(x=>x.role==='home');
+  const portPl = layouts.rooms[node].placements.find(x=>x.role==='port');
   if(portPl) portPl.foot = [46, 268]; // home port: visible corner, away from the line and lane
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
@@ -383,7 +383,7 @@ function cachePlacementAt(sx, sy){
 }
 
 const EXIT_GATE = () => placementByRoleIn(scene, 'gate');
-const HOME_PAD = () => placementByRoleIn(scene, 'home');
+const HOME_PAD = () => placementByRoleIn(scene, 'port'); // layouts call the role 'port'
 
 function nearCache(pl){ const fp=fpOf(pl); return Math.hypot(fox.x-pl.foot[0], fox.y-pl.foot[1]) < Math.max(fp.w/2+20, 44); }
 
