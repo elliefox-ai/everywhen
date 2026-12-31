@@ -990,19 +990,24 @@ function drawFoxUI(){
 }
 
 function drawMemory(){
-  ctx.fillStyle='rgba(10,14,12,0.92)'; ctx.fillRect(0,0,W,H);
-  const cx=W/2, cy=H/2-24;
-  ctx.fillStyle='#24303c'; ctx.fillRect(cx-44,cy-38,88,64);
-  ctx.fillStyle='#39f2a0';
-  const shown=Math.min(memoryData.lines.length, Math.floor(memoryT*2)+1);
-  ctx.font='9px monospace'; ctx.textAlign='left';
-  for(let i=0;i<shown;i++) ctx.fillText(memoryData.lines[i], cx-38, cy-24+i*13);
+  ctx.fillStyle='rgba(10,14,12,0.94)'; ctx.fillRect(0,0,W,H);
+  // the block itself: a small chip revealing the memory as it streams in
+  const cx=W/2, cy=H/2-90;
+  ctx.fillStyle='#24303c'; ctx.fillRect(cx-24,cy-16,48,32);
+  ctx.fillStyle='#39f2a0'; ctx.fillRect(cx-6,cy-6,12,12);
+  // all text through the panel module: wrapped, clamped, on-frame
+  const shown = Math.min(memoryData.lines.length, Math.floor(memoryT*2)+1);
+  const text = memoryData.lines.slice(0, shown).join('\n');
+  if(text) drawPanelText({ text, cx: W/2, y: 120, maxW: W-60, font: '11px monospace', lineH: 17, pad: 14,
+    bg: 'rgba(20,28,36,0.9)', border: 'rgba(57,242,160,0.35)', color: '#9fe8c8' });
   ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
-  ctx.fillText(memoryData.title, W/2, cy+58);
-  ctx.font='10px monospace'; ctx.fillStyle='#c9c2d8';
-  ctx.fillText(memoryData.line, W/2, cy+76);
-  ctx.fillStyle='#6b6478';
-  ctx.fillText('tap or press SPACE to continue', W/2, cy+94);
+  ctx.fillText(memoryData.title, W/2, H-96);
+  ctx.font='11px monospace'; ctx.fillStyle='#c9c2d8';
+  // the takeaway line may be long: wrap it manually through the panel too
+  drawPanelText({ text: memoryData.line, cx: W/2, y: H-80, maxW: W-60, font: '11px monospace', lineH: 16,
+    bg: 'rgba(20,28,36,0.0)', border: false, color: '#c9c2d8' });
+  ctx.font='10px monospace'; ctx.fillStyle='#6b6478'; ctx.textAlign='center';
+  ctx.fillText('tap or press SPACE to continue', W/2, H-24);
 }
 
 function drawEnd(text){
