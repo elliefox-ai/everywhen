@@ -289,6 +289,8 @@ function enterNode(node){
   const lineCaches = cachePlacements(node);
   const nC = lineCaches.length;
   lineCaches.forEach((pl, i) => { pl.foot = [70 + i * (320/(nC-1||1)), 148]; }); // above the bus lane: the lane reads as the path, blocks as stations
+  const portPl = layouts.rooms[node].placements.find(x=>x.role==='home');
+  if(portPl) portPl.foot = [46, 268]; // home port: visible corner, away from the line and lane
   OCCLUDERS = cachePlacements(node).map(pl => kit.occluderAt(baseSprite(pl) + '-closed', pl.foot[0], pl.foot[1]));
   const e = room.fox_entry; fox.x = e[0]; fox.y = e[1];
   const w = room.patrol.waypoints; guard.x = w[0][0]; guard.y = w[0][1]; guard.wp = 1; guard.state='patrol'; guard.target=null; guard.angle=0;
@@ -736,7 +738,14 @@ function draw(){
       ctx.beginPath(); ctx.arc(gate.foot[0], gate.foot[1]-8, 26+6*pp, 0, Math.PI*2); ctx.fill();
     }
     const pad = HOME_PAD();
-    if(pad) drawList.push({ name: 'root-port', x: pad.foot[0], y: pad.foot[1] });
+    if(pad){
+      const pp2 = 0.5+0.5*Math.sin(performance.now()/450);
+      ctx.fillStyle = 'rgba(255,233,184,'+(0.06+0.10*pp2)+')';
+      ctx.beginPath(); ctx.arc(pad.foot[0], pad.foot[1]-8, 22+5*pp2, 0, Math.PI*2); ctx.fill();
+      drawList.push({ name: 'root-port', x: pad.foot[0], y: pad.foot[1] });
+      ctx.font='8px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
+      ctx.fillText('home', pad.foot[0], pad.foot[1]+14); ctx.textAlign='left';
+    }
     const speaking = dialog && (dialog.lines[dialog.idx]||'').startsWith('AUDITOR:');const mouth = speaking && (Math.floor((dialog.talkT||0)*6)%2===0);drawList.push({ name: kit.daemonName(guard.vx||1, guard.vy||0, alert>0.35 || mouth), x: guard.x, y: guard.y+8 });
   } else {
     // den objects from root placements (object layer)
@@ -823,7 +832,7 @@ function draw(){
       if(d < Math.max(fpOf(pl).w/2+20, 44) && !searched[idx] && d<bd){ bd=d; best=pl; }
     }
     const port = HOME_PAD();
-    if(port && Math.hypot(fox.x-port.foot[0], fox.y-port.foot[1]) < 56 && state==='play'){
+    if(port && Math.hypot(fox.x-port.foot[0], fox.y-port.foot[1]) < 70 && state==='play'){
       ctx.font='10px monospace'; ctx.textAlign='center';
       const label = 'SPACE — return home';
       const w2 = ctx.measureText(label).width + 16;
