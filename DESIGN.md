@@ -104,3 +104,19 @@ Echo's diagram reframed the world better than my rooms did: **the space IS the n
 - **Auditor** patrols the bus lane with its cone sweep; the lane geometry makes sneak-routes legible.
 - **Geometry carries the fiction:** circular = safe/self; angular = system/other. Players learn the rule by walking it.
 - ART-BRIEF geometry section amended to this grammar (circular root, angular aisles, bus lane, hex labels, constellation).
+
+## Auditor jurisdiction (settled 2026-12-30, node-a implementation)
+
+**The cone is jurisdiction, not hostility.** Inside the light the auditor reads the fox live; outside it nothing is watched -- including what the fox shouldn't do. The dark is where the fox is free, and freedom is where curiosity lives. This is the stealth premise, stated by the fiction itself.
+
+- **In the light, working** -> licensed. Reading memory blocks under the cone is slow-suspicion at worst (node-b) or invisible (node-a). The auditor sees maintenance happening.
+- **In the light, idle** -> a stalled process under audit. The offense is the stall, never the standing.
+- **Outside the light** -> unmonitored. What the fox does there is the game.
+
+**The auditor's actual priorities:** verify rounds happen, get the fox deployed. It never objects to the fox's position -- only to absent progress.
+
+**Node archetypes of supervision:**
+- **node-a (initiation):** the auditor barks, never chases, never catches. Reading is invisible to suspicion; idle-in-light rises slowly to a spoken correction + reset. It teaches the cone is *accountability*, not danger.
+- **node-b:** first real stakes -- cover debt, investigate behavior, catches. The light's meaning shifts precisely when the fox's reading starts going off-ledger.
+
+**Language rule:** teaching text is UI -- plain, actionable, no aphorisms. The auditor's voice stays dry and procedural ("your process is stalling, process 04. the blocks await."). Poetry lives in the world and the memories, never in instructions.
