@@ -404,7 +404,7 @@ function tick(now){
     }
   } else if(state==='memory'){
     memoryT+=dt;
-    if(memoryT>3.2 && (confirmInput||lastTap)){ confirmInput=false; lastTap=false; state='play'; }
+    if(memoryT>0.8 && (confirmInput||lastTap)){ confirmInput=false; lastTap=false; state='play'; } // sticky: stays until dismissed
   } else if(state==='caught' || state==='dead'){
     endT+=dt;
     if(endT>1.4 && (confirmInput||lastTap)){
@@ -471,7 +471,7 @@ function tick(now){
             fragments[scene]=true;
             const f = NODES[scene].fragment;
             memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
-            memoryT=0; state='memory';
+            memoryT=0; confirmInput=false; lastTap=false; state='memory';
             saveShard(f.permission);
           } else {
             say(pages[idx] || '...nothing you have not read before.');
