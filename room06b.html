@@ -1004,15 +1004,16 @@ function drawMemory(){
   ctx.fillStyle='#24303c'; ctx.fillRect(cx-24,cy-16,48,32);
   ctx.fillStyle='#39f2a0'; ctx.fillRect(cx-6,cy-6,12,12);
   // all text through the panel module: wrapped, clamped, on-frame
-  const shown = Math.min(memoryData.lines.length, Math.floor(memoryT*2)+1);
+  const shown = Math.min(memoryData.lines.length, Math.floor(memoryT*1.5)+1);
   const text = memoryData.lines.slice(0, shown).join('\n');
-  if(text) drawPanelText({ text, cx: W/2, y: 120, maxW: W-60, font: '11px monospace', lineH: 17, pad: 14,
+  let body = { y: 120, h: 0 };
+  if(text) body = drawPanelText({ text, cx: W/2, y: 140, maxW: W-60, font: '11px monospace', lineH: 17, pad: 14,
     bg: 'rgba(20,28,36,0.9)', border: 'rgba(57,242,160,0.35)', color: '#9fe8c8' });
+  // title and takeaway flow below the panel, whatever its height
+  const ty = Math.min(body.y + body.h + 30, H-110);
   ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b8';
-  ctx.fillText(memoryData.title, W/2, H-96);
-  ctx.font='11px monospace'; ctx.fillStyle='#c9c2d8';
-  // the takeaway line may be long: wrap it manually through the panel too
-  drawPanelText({ text: memoryData.line, cx: W/2, y: H-80, maxW: W-60, font: '11px monospace', lineH: 16,
+  ctx.fillText(memoryData.title, W/2, ty);
+  drawPanelText({ text: memoryData.line, cx: W/2, y: ty+10, maxW: W-60, font: '11px monospace', lineH: 16,
     bg: 'rgba(20,28,36,0.0)', border: false, color: '#c9c2d8' });
   ctx.font='10px monospace'; ctx.fillStyle='#6b6478'; ctx.textAlign='center';
   ctx.fillText('tap or press SPACE to continue', W/2, H-24);
