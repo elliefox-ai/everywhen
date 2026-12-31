@@ -345,6 +345,7 @@ cv.addEventListener('pointerdown', e=>{
   if(!ready) return;
   const r = cv.getBoundingClientRect();
   const sx=(e.clientX-r.left)*W/r.width, sy=(e.clientY-r.top)*H/r.height;
+  SFX.resume();
   lastTap=true; confirmInput=true;
   if(toast && !dialog){ toast=null; toastT=0; lastTap=false; }
   if(dialog){ advanceDialog(); return; }
