@@ -216,10 +216,18 @@ function drawPanelText(opt){
   // wrap
   const lines = [];
   let line = '';
-  for(const w of String(opt.text).split(/\s+/)){
-    const t2 = line ? line+' '+w : w;
-    if(ctx.measureText(t2).width > maxW-2*(opt.pad||10)){ lines.push(line); line = w; }
-    else line = t2;
+  const paras = String(opt.text).split(String.fromCharCode(10));
+  let firstPara = true;
+  for(const para of paras){
+    if(!firstPara) lines.push(''); // preserve intentional breaks
+    firstPara = false;
+    line = '';
+    for(const w of para.split(/\s+/)){
+      if(!w) continue;
+      const t2 = line ? line+' '+w : w;
+      if(ctx.measureText(t2).width > maxW-2*(opt.pad||10)){ lines.push(line); line = w; }
+      else line = t2;
+    }
   }
   if(line) lines.push(line);
   const lh = opt.lineH || 13;
