@@ -1106,6 +1106,23 @@
    },
    "sheet": "kit-anim.png"
   },
+  "fox-shadow": {
+   "anchor": [
+    13,
+    7
+   ],
+   "footprint": {
+    "h": 24,
+    "w": 24
+   },
+   "rect": {
+    "h": 14,
+    "w": 26,
+    "x": 2,
+    "y": 274
+   },
+   "sheet": "kit-anim.png"
+  },
   "fox-sw-0": {
    "anchor": [
     16,

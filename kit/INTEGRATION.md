@@ -4,7 +4,7 @@
 art + data; logic, HUD and cone stay yours. Nothing here rewrites game
 logic — it makes the blits trivial and the contract explicit.*
 
-Companion files: `manifest.json` (153 sprites), `layouts.json` (room
+Companion files: `manifest.json` (154 sprites), `layouts.json` (room
 placements + patrols), `kit-loader.js` (reference loader, adopt/adapt/
 discard), `validate_kit.py` (run after any manifest/layout edit),
 `snapshots/triptych-k5.png` (all three rooms), `snapshots/k5-qa.png`
@@ -22,7 +22,7 @@ smoothing; blit 1:1 (integer scale-up only).
 | `kit-cast.png` | 256x148 | 27 | fox 8-dir x 2 frames, daemon e/s/w/n + alert, lease pylon + lease-ring x full/mid/low |
 | `kit-root.png` | 256x192 | 13 | root-dais, root-core, fragment lit/dim/unknown, shard-socket, trace-radial(+diag), uplink idle/active, root-gate-a/b, chamber-arc |
 | `kit-nodeb.png` | 256x204 | 16 | relay-0x40, relay-0x41, mem-0x42, mem-0x43 x closed/ajar/searched + reflection each |
-| `kit-anim.png` | 256x274 | 56 | K6 fox animation: walk in-betweens fox-<dir>-2/3, idle fox-<dir>-idle-0/1/2, sneak fox-<dir>-sneak-0/1 (8 dirs; kit-cast rects unchanged) |
+| `kit-anim.png` | 256x290 | 57 | K6 fox animation: walk in-betweens fox-<dir>-2/3, idle fox-<dir>-idle-0/1/2, sneak fox-<dir>-sneak-0/1 (8 dirs; kit-cast rects unchanged) + fox-shadow |
 
 Builders `build_k1_base.py` … `build_k6_anim.py` regenerate everything
 deterministically (seeded, rerun byte-identical; Pillow required).
@@ -204,7 +204,7 @@ Accepted by Ellie in PR reviews or standing as known kit character:
 
 ## K6 fox animation
 
-New sheet `kit-anim.png` (56 sprites); `kit-cast.png` untouched and
+New sheet `kit-anim.png` (57 sprites); `kit-cast.png` untouched and
 shipped `fox-<dir>-0/1` pixel-identical (builder hash-checks them
 against the sheet and aborts if they ever drift). Same anchor
 `[16,22]` / footprint 24x24 as every fox sprite.
@@ -223,6 +223,14 @@ against the sheet and aborts if they ever drift). Same anchor
 - **Sneak** `fox-<dir>-sneak-{0,1}`: crouched, ears back, tail low
   and straight. For the cone's neighbourhood / maintenance cover;
   ~160ms/frame suggested. Optional — logic decides when she creeps.
+- **Shadow** `fox-shadow` (26x14, three alpha steps, anchor = centre
+  `[13,7]` — placed by centre, unlike the fox footpoint anchor):
+  optional grounding. Draw before the fox, centred under the body
+  offset (+2,+3) from body centre — in footpoint terms
+  `drawSprite(ctx,'fox-shadow',fox.x+2,fox.y-3)`, since body centre
+  sits 6px above the footpoint. Top-down shadow lives under the
+  body, cast slightly to one side (Alexander's catch on the first
+  proofs, which drew a side-view ellipse at the cell's bottom edge).
 - Proofs: `snapshots/k6-anim-strip.png` (cycles labelled),
   `snapshots/k6-anim.gif` (walk/idle east+south at suggested timing).
 

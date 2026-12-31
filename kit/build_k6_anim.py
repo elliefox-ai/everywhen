@@ -5,7 +5,8 @@ Generates:
   sheets/kit-anim.png    new fox frames only (kit-cast untouched, so
                          Ellie's rects stay stable): walk in-betweens
                          fox-<dir>-2/3, idle fox-<dir>-idle-0/1/2,
-                         sneak fox-<dir>-sneak-0/1 — 8 directions
+                         sneak fox-<dir>-sneak-0/1 — 8 directions,
+                         plus fox-shadow grounding ellipse
   manifest.json          merged entries (same anchor/footprint as the
                          shipped fox sprites)
   snapshots/k6-anim-strip.png (+2x)  walk/idle/sneak cycles, labelled
@@ -48,6 +49,24 @@ POSES = {
 }
 
 
+def fox_shadow():
+    """Soft top-down grounding ellipse, 26x14, alpha falloff in
+    three steps (pixel-art appropriate, no blur). Anchor is the
+    ellipse centre [13,7] — unlike the fox sprites' footpoint
+    anchor [16,22], because a shadow is placed by its centre:
+    draw it centred under the body, offset (+2,+3) from body
+    centre, i.e. at fox footpoint + (2,-3) since body centre sits
+    6px above the footpoint. Alexander's catch, 2026-12-30: the
+    first proofs drew a side-view ellipse at the cell's bottom
+    edge; top-down, the shadow lives under the body."""
+    img = Image.new('RGBA', (26, 14), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for inset, alpha in ((0, 64), (2, 104), (4, 148)):
+        d.ellipse([inset, inset // 2, 25 - inset, 13 - inset // 2],
+                  fill=(2, 8, 16, alpha))
+    return img
+
+
 def build_sprites():
     sprites = []
     for i, name in enumerate(DIRS):
@@ -57,7 +76,24 @@ def build_sprites():
                             'anchor': [16, 22],
                             'footprint': {'w': 24, 'h': 24},
                             'occluder': None, 'interact': None})
+    # appended last so existing kit-anim rects don't move
+    sprites.append({'name': 'fox-shadow', 'img': fox_shadow(),
+                    'anchor': [13, 7],
+                    'footprint': {'w': 24, 'h': 24},
+                    'occluder': None, 'interact': None})
     return sprites
+
+
+def paste_shadow(sheet, centre, scale, vertical):
+    """Proof shadow: the fox-shadow sprite itself, scaled, centred
+    under the body with a slight (+3,+4)-at-proof-scale offset.
+    Vertical bodies (south) get the ellipse rotated 90 degrees."""
+    sh = fox_shadow()
+    if vertical:
+        sh = sh.transpose(Image.ROTATE_90)
+    w, h = sh.width * scale, sh.height * scale
+    sh = sh.resize((w, h), Image.NEAREST)
+    sheet.paste(sh, (centre[0] + 3 - w // 2, centre[1] + 4 - h // 2), sh)
 
 
 def check_shipped_frames(manifest):
@@ -106,7 +142,8 @@ def anim_strip(by):
         d.text((8, y + cell // 2 - 5), label, font=mono(11), fill=TEXT)
         for ci, name in enumerate(names):
             x = label_w + ci * cell
-            d.ellipse([x + 22, y + 82, x + 82, y + 92], fill=(0, 0, 0))
+            paste_shadow(sheet, (x + 52, y + 50), 3,
+                         vertical=name.startswith('fox-s-'))
             img = by[name].resize((96, 96), Image.NEAREST)
             sheet.paste(img, (x + 4, y + 2), img)
             d.text((x + 8, y + cell - 14), name, font=mono(9), fill=DIM)
@@ -127,7 +164,8 @@ def anim_gif(by):
     for name, ms in seq:
         frame = Image.new('RGB', (160, 160), (8, 24, 38))
         d = ImageDraw.Draw(frame)
-        d.ellipse([28, 118, 132, 134], fill=(4, 12, 20))
+        paste_shadow(frame, (80, 72), 4,
+                     vertical=name.startswith('fox-s-'))
         img = by[name].resize((128, 128), Image.NEAREST)
         frame.paste(img, (16, 8), img)
         d.text((8, 142), name, font=mono(11), fill=TEXT)

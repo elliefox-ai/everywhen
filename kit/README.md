@@ -91,7 +91,7 @@ foreign objects, deliberate but flagged.
 
 ## K6 fox animation
 
-- `sheets/kit-anim.png` — 56 new sprites: walk frames 2/3, idle
+- `sheets/kit-anim.png` — 57 new sprites (incl. fox-shadow): walk frames 2/3, idle
   0/1/2, sneak 0/1, per direction x8. Shipped fox-<dir>-0/1 unchanged
   (hash-verified); kit-cast not repacked.
 - `build_k6_anim.py` — deterministic; aborts if frames 0/1 drift.
@@ -99,4 +99,4 @@ foreign objects, deliberate but flagged.
 - Timing in INTEGRATION.md K6: walk ~110ms, idle ~400ms ping-pong,
   sneak ~160ms.
 - `snapshots/k6-anim-strip.png` (+2x), `snapshots/k6-anim.gif`.
-- Manifest now 153 entries; validator PASS 153/6/3.
+- Manifest now 154 entries; validator PASS 154/6/3.
