@@ -9,6 +9,8 @@
 //   kit.drawSorted(ctx, drawList);               // y-sort by footY
 //   kit.stateName('mem-0x31', 'ajar');           // 'mem-0x31-ajar'
 //   kit.foxName(vx, vy, frame);                  // 8-dir walk sprite
+//   kit.foxIdleName(vx, vy, frame);              // 8-dir idle sprite
+//   kit.foxSneakName(vx, vy, frame);             // 8-dir sneak sprite
 //   kit.daemonName(vx, vy, alert);               // facing / alert
 
 const FOX_DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
@@ -54,11 +56,30 @@ export async function loadKit(base = 'kit/') {
   const stateName = (baseName, state) => `${baseName}-${state}`;
 
   // vx, vy: velocity or facing vector (screen coords, +y down).
-  // frame: 0/1 — toggle every ~180ms while moving, hold 0 idle.
-  function foxName(vx, vy, frame = 0) {
+  const foxDir = (vx, vy) => {
     const octant = Math.round(Math.atan2(vy, vx) / (Math.PI / 4));
-    const dir = FOX_DIRS[((octant % 8) + 8) % 8];
-    return `fox-${dir}-${frame & 1}`;
+    return FOX_DIRS[((octant % 8) + 8) % 8];
+  };
+
+  // Walk: frames 0-3 in numeric order (0/1 shipped contacts, 2 passing
+  // gather, 3 reach). ~110ms/frame reads as a trot; the old 2-frame
+  // flip at ~50ms flickered. Frames 0/1 names unchanged from K5.
+  function foxName(vx, vy, frame = 0) {
+    return `fox-${foxDir(vx, vy)}-${frame & 3}`;
+  }
+  const foxWalkName = foxName;
+
+  // Idle: frames 0-2 (settle / breathe / ear flick). Ping-pong
+  // 0-1-2-1 at ~400ms, flick frame brief (~180ms). idle-0 sits next
+  // to walk frame 0 so stopping doesn't pop.
+  function foxIdleName(vx, vy, frame = 0) {
+    return `fox-${foxDir(vx, vy)}-idle-${((frame % 3) + 3) % 3}`;
+  }
+
+  // Sneak: crouched creep, frames 0/1, for the cone's neighbourhood.
+  // Slower than walk (~160ms/frame suggested).
+  function foxSneakName(vx, vy, frame = 0) {
+    return `fox-${foxDir(vx, vy)}-sneak-${frame & 1}`;
   }
 
   // Daemon eye has 4 facings; alert overrides facing (red-orange ring).
@@ -83,5 +104,6 @@ export async function loadKit(base = 'kit/') {
   }
 
   return { manifest, sheets, sprite, drawSprite, drawSorted,
-           stateName, foxName, daemonName, occluderAt, emissiveAt };
+           stateName, foxName, foxWalkName, foxIdleName, foxSneakName,
+           daemonName, occluderAt, emissiveAt };
 }

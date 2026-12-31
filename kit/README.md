@@ -88,3 +88,15 @@ foreign objects, deliberate but flagged.
 - `kit-loader.js` — dependency-free reference loader, adopt/adapt/discard.
 - `build_k5_pack.py` — deterministic layouts/proofs generator.
 - `snapshots/triptych-k5.png`, `snapshots/k5-qa.png` (+2x).
+
+## K6 fox animation
+
+- `sheets/kit-anim.png` — 57 new sprites (incl. fox-shadow): walk frames 2/3, idle
+  0/1/2, sneak 0/1, per direction x8. Shipped fox-<dir>-0/1 unchanged
+  (hash-verified); kit-cast not repacked.
+- `build_k6_anim.py` — deterministic; aborts if frames 0/1 drift.
+- `kit-loader.js` — foxName frame&3, foxWalkName/foxIdleName/foxSneakName.
+- Timing in INTEGRATION.md K6: walk ~110ms, idle ~400ms ping-pong,
+  sneak ~160ms.
+- `snapshots/k6-anim-strip.png` (+2x), `snapshots/k6-anim.gif`.
+- Manifest now 154 entries; validator PASS 154/6/3.
