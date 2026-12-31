@@ -34,6 +34,49 @@ window.addEventListener('resize', fit); fit();
 
 // ---------------- persistence ----------------
 let save = { shards: [], flags: {} };
+
+// ---- SFX: procedural WebAudio, no assets. Everything guards itself. ----
+const SFX = (() => {
+  let ac = null, coneOsc = null, coneGain = null, humOsc = null, humGain = null;
+  function ctx(){
+    if(ac) return ac;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ ac = null; }
+    return ac;
+  }
+  function resume(){ const a = ctx(); if(a && a.state==='suspended') a.resume(); }
+  function blip(freq, dur, type, vol){
+    const a = ctx(); if(!a) return;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.08, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + (dur || 0.15));
+    o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime + (dur || 0.15) + 0.02);
+  }
+  function ensureLoop(kind){
+    const a = ctx(); if(!a) return null;
+    if(kind==='cone' && coneOsc) return [coneOsc, coneGain];
+    if(kind==='hum' && humOsc) return [humOsc, humGain];
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = kind==='cone' ? 'triangle' : 'sine';
+    o.frequency.value = kind==='cone' ? 62 : 180;
+    g.gain.value = 0;
+    o.connect(g); g.connect(a.destination); o.start();
+    if(kind==='cone'){ coneOsc=o; coneGain=g; } else { humOsc=o; humGain=g; }
+    return [o, g];
+  }
+  return {
+    resume,
+    page(){ blip(523, 0.22, 'sine', 0.07); blip(784, 0.3, 'sine', 0.05); },       // note read
+    startup(){ [392,523,659,784].forEach((f,i)=>setTimeout(()=>blip(f,0.35,'sine',0.08), i*140)); }, // fragment chord
+    bark(){ blip(196, 0.12, 'square', 0.05); },                                   // auditor speaks
+    deny(){ blip(147, 0.2, 'triangle', 0.07); },                                  // locked / wrong block
+    dismiss(){ blip(330, 0.08, 'sine', 0.04); },                                  // toast away
+    gate(){ [330,440,660].forEach((f,i)=>setTimeout(()=>blip(f,0.4,'sine',0.07), i*120)); },
+    hum(on){ const p = ensureLoop('hum'); if(!p) return; p[1].gain.setTargetAtTime(on?0.045:0, ctx().currentTime, 0.08); },
+    cone(level){ const p = ensureLoop('cone'); if(!p) return; p[0].frequency.setTargetAtTime(62 + level*40, ctx().currentTime, 0.15); p[1].gain.setTargetAtTime(level>0.02 ? level*0.09 : 0, ctx().currentTime, 0.2); }
+  };
+})();
 try { const s = localStorage.getItem('everywhen_save'); if (s) save = JSON.parse(s); } catch(e){}
 function persist(){ try { localStorage.setItem('everywhen_save', JSON.stringify(save)); } catch(e){} }
 
@@ -294,7 +337,7 @@ function inCone(){
 addEventListener('keydown', e=>{
   keys[e.key.toLowerCase()]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
-  if(e.key===' '||e.key.toLowerCase()==='e'){ if(dialog){ advanceDialog(); } else if(toast){ toast=null; toastT=0; } else { interact(); } confirmInput=true; }
+  SFX.resume(); if(e.key===' '||e.key.toLowerCase()==='e'){ if(dialog){ advanceDialog(); } else if(toast){ toast=null; toastT=0; SFX.dismiss(); } else { interact(); } confirmInput=true; }
 });
 addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
 
@@ -359,7 +402,7 @@ function interact(pl){
     }
     if(!best) return; pl=best;
   }
-  searching={pl, t:0};
+  searching={pl, t:0}; SFX.hum(true);
   fox.dir = pl.foot[0] > fox.x ? 1 : -1;
   noiseRings.push({x:fox.x, y:fox.y, r:6, max:120});
   if(Math.hypot(guard.x-fox.x, guard.y-fox.y)<150 && guard.state==='patrol'){
@@ -369,7 +412,7 @@ function interact(pl){
 function goHome(){ travelTo('den'); }
 function barkSay(text){
   if(bark && bark.text===text) { bark.t = 0; return; }
-  bark = { text, t: 0 };
+  bark = { text, t: 0 }; SFX.bark();
 }
 function updateBarks(dt){
   if(!bark) return;
@@ -427,7 +470,7 @@ function tick(now){
       else { dx=tx/d; dy=ty/d; }
     }
     if(dx||dy){
-      if(searching) searching=null;
+      if(searching){ searching=null; SFX.hum(false); }
       if(working) working=null;
       const n=Math.hypot(dx,dy); dx/=n; dy/=n;
       fox.vx=dx; fox.vy=dy;
@@ -458,17 +501,21 @@ function tick(now){
         const want = nextMemIdx();
         if(idx!==want){
           const pg = MEM_PAGES[scene] || [];
-          if(searched[idx] && pg[idx]) say(pg[idx]); // reread on demand
-          else say('not this one yet. the glowing block is next in line.');
+          if(searched[idx] && pg[idx]){ say(pg[idx]); } // reread on demand
+          else { SFX.deny(); say('not this one yet. the glowing block is next in line.'); }
           searching=null;
         } else {
           cover=Math.max(0, cover-12);
           const pages = MEM_PAGES[scene] || [];
           const last = idx === pages.length-1;
           searched[idx]=true;
+          save.pages = save.pages || {};
+          save.pages[scene] = Math.max(save.pages[scene]||0, idx+1);
+          persist();
           searching=null;
+          SFX.hum(false); if(last) SFX.startup(); else SFX.page();
           if(last){
-            fragments[scene]=true;
+            fragments[scene]=true; SFX.gate();
             const f = NODES[scene].fragment;
             memoryData = {title:f.visionTitle, line:f.visionLine, lines:f.vision};
             memoryT=0; confirmInput=false; lastTap=false; state='memory';
@@ -501,6 +548,7 @@ function tick(now){
         }
       }
     } else alert=Math.max(0, alert-dt*0.5);
+    SFX.cone(inDen ? 0 : alert);
 
     // auto-travel via gate proximity
     if(!inDen && state==='play'){
@@ -619,6 +667,20 @@ function draw(){
     for(const pl of layouts.rooms.root.placements.filter(x=>x.role==='dais'||x.role==='core')){
       try { kit.drawSprite(ctx, pl.sprite, pl.foot[0], pl.foot[1]); } catch(e){}
     }
+
+    // den wall mosaic: read pages assemble as lit tiles on the wall above the dais
+    const pa = (save.pages && save.pages['node-a']) || 0;
+    const pb = (save.pages && save.pages['node-b']) || 0;
+    const tiles = Math.min(pa,5) + Math.min(pb,4);
+    for(let i=0;i<9;i++){
+      const tx = 150 + i*20, ty = 116;
+      ctx.fillStyle = i<tiles ? '#ffe9b8' : 'rgba(60,80,96,0.35)';
+      if(i<tiles){ ctx.globalAlpha = 0.75 + 0.25*Math.sin(performance.now()/600 + i); }
+      ctx.fillRect(tx, ty, 14, 10);
+      ctx.globalAlpha = 1;
+    }
+    ctx.font='8px monospace'; ctx.textAlign='center'; ctx.fillStyle='#5a7a8a';
+    ctx.fillText('what you remember', 240, 110); ctx.textAlign='left';
   }
 
   // cone (before objects, additive-ish)
