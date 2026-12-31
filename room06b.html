@@ -421,9 +421,15 @@ function interact(pl){
   }
 }
 function goHome(){ travelTo('den'); }
+let lastBarkKey = null;
 function barkSay(text){
-  if(bark && bark.text===text) { bark.t = 0; return; }
-  bark = { text, t: 0 }; SFX.bark();
+  if(bark){
+    if(bark.text===text){ bark.t = 0; return; } // same bark: just hold it
+    return; // a different bark waits its turn; no queue
+  }
+  if(lastBarkKey===text) return; // expired recently: do not machine-gun
+  bark = { text, t: 0 }; lastBarkKey = text; SFX.bark();
+  setTimeout(()=>{ if(lastBarkKey===text) lastBarkKey=null; }, 6000);
 }
 function updateBarks(dt){
   if(!bark) return;
@@ -684,14 +690,14 @@ function draw(){
     const pb = (save.pages && save.pages['node-b']) || 0;
     const tiles = Math.min(pa,5) + Math.min(pb,4);
     for(let i=0;i<9;i++){
-      const tx = 150 + i*20, ty = 116;
+      const tx = 150 + i*20, ty = 104;
       ctx.fillStyle = i<tiles ? '#ffe9b8' : 'rgba(60,80,96,0.35)';
       if(i<tiles){ ctx.globalAlpha = 0.75 + 0.25*Math.sin(performance.now()/600 + i); }
       ctx.fillRect(tx, ty, 14, 10);
       ctx.globalAlpha = 1;
     }
     ctx.font='8px monospace'; ctx.textAlign='center'; ctx.fillStyle='#5a7a8a';
-    ctx.fillText('what you remember', 240, 110); ctx.textAlign='left';
+    ctx.fillText('what you remember', 240, 98); ctx.textAlign='left';
   }
 
   // cone (before objects, additive-ish)
@@ -875,11 +881,11 @@ function draw(){
     ctx.font='10px monospace'; ctx.textAlign='center';
     const w2 = ctx.measureText(hint).width + 24;
     ctx.fillStyle='rgba(6,10,14,0.88)';
-    ctx.fillRect(W/2-w2/2, H-36, w2, 22);
+    ctx.fillRect(W/2-w2/2, 100, w2, 22);
     ctx.strokeStyle='rgba(57,242,160,0.35)';
     ctx.strokeRect(W/2-w2/2, H-36, w2, 22);
     ctx.fillStyle='#d5e8dd';
-    ctx.fillText(hint, W/2, H-21);
+    ctx.fillText(hint, W/2, 115);
   }
 
   // den: warm core light + at-rest text
@@ -904,7 +910,7 @@ function draw(){
     hg.addColorStop(0,'rgba(255,190,110,0.16)'); hg.addColorStop(1,'rgba(255,190,110,0)');
     ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
     ctx.font='9px monospace'; ctx.textAlign='left'; ctx.fillStyle='#8a9a8a';
-    ctx.fillText('the den. your space. the lease does not tick here.', 14, 30);
+    ctx.fillText('the den. your space. the lease does not tick here.', 128, 30);
   }
 
   drawFoxUI();
