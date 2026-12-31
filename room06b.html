@@ -433,10 +433,15 @@ function tick(now){
       fox.x=Math.max(16,Math.min(W-16, fox.x+dx*62*dt));
       fox.y=Math.max(WALL_Y+16,Math.min(H-14, fox.y+dy*62*dt*0.72));
       if(dx) fox.dir=dx>0?1:-1;
-      fox.anim+=dt*10;
-      fox.frame = Math.floor(fox.anim*2)%2;
+      fox.anim+=dt;
+      fox.frame = Math.floor(fox.anim/0.11)%4; // K6: 4-frame trot, ~110ms/frame
       tapTarget=null; idleT = 0;
-    } else { fox.frame = 0; idleT += dt; }
+    } else {
+      idleT += dt;
+      // K6 idle: ping-pong 0-1-2-1 at ~400ms, ear-flick frame brief
+      const t = idleT % 1.38;
+      fox.frame = t<0.4?0 : t<0.8?1 : t<0.98?2 : 1;
+    }
 
     const inDen = scene==='den';
     if(!inDen){
@@ -509,7 +514,7 @@ function tick(now){
 
   draw();
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#ff4040'; ctx.font='bold 12px monospace'; ctx.textAlign='right';
-  ctx.fillText('b2026-12-30f', W-6, 12); ctx.textAlign='left';
+  ctx.fillText('b2026-12-30g', W-6, 12); ctx.textAlign='left';
 
   lastTap=false;
   if(tickError){
@@ -663,8 +668,19 @@ function draw(){
       try { kit.drawSprite(ctx, pl.sprite, pl.foot[0], pl.foot[1]); } catch(e){}
     }
   }
+  // fox shadow: grounding ellipse, centred under the body (per INTEGRATION.md K6)
+  try { kit.drawSprite(ctx, 'fox-shadow', fox.x+2, fox.y+12-3); } catch(e){}
   // fox: footpoint ~ y+12
-  const foxName = scene==='den' && state==='play' && working ? 'fox-e-0' : kit.foxName(fox.vx, fox.vy, fox.frame);
+  let foxName;
+  if(scene==='den' && state==='play' && working) foxName = 'fox-e-0';
+  else if(!inDen && !scene && false) foxName = 'fox-e-0';
+  else {
+    const creeping = !inDen && (alert>0.15 || (guard && Math.hypot(guard.x-fox.x,guard.y-fox.y)<110));
+    const moving = fox.frame !== undefined && idleT <= 0.05;
+    foxName = creeping && moving ? kit.foxSneakName(fox.vx, fox.vy, Math.floor(fox.anim/0.16)%2)
+            : creeping ? kit.foxSneakName(fox.vx, fox.vy, 0)
+            : kit.foxName(fox.vx, fox.vy, fox.frame);
+  }
   drawList.push({ name: foxName, x: fox.x, y: fox.y+12 });
   // lease ring in nodes
   if(!inDen && scene){
