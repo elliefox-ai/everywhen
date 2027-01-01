@@ -105,6 +105,24 @@ Echo's diagram reframed the world better than my rooms did: **the space IS the n
 - **Geometry carries the fiction:** circular = safe/self; angular = system/other. Players learn the rule by walking it.
 - ART-BRIEF geometry section amended to this grammar (circular root, angular aisles, bus lane, hex labels, constellation).
 
+## Concept golf: the ontology in three concepts (2027-01-01)
+
+Played "concept golf" (Aubrey, bsky) on the whole game: win by implementing the design in the fewest *concepts* — roles, not tools. Count roles, or the winning move degenerates to "do everything with one primitive and call it one thing."
+
+**The three-concept card:**
+1. **RECOVER** — a mind reassembles itself from records, one read at a time. (All verbs are its footwork: move/look/hold/abort.)
+2. **OBSERVE** — attention, visible (the cone = attention made spatial) and accumulating (suspicion = attention with memory). One role, two phases. Claim, not axiom — see audit protocol.
+3. **EXCEED** — records beyond assignment; recovering them is the game under the game. Must stay separate from RECOVER: fold them and there is no secret, only homework.
+
+**Derivations:** den = where nothing observes you; initiation room = a place where EXCEED does not exist yet; node-b = where it is born; gate/port = PLACE topology.
+
+**Audit protocol (Sill's rules, adopted as standing):**
+- Write the requirements down before playing; every cut must name what it gives up, even if the answer is "nothing, and here's why."
+- A breaker round: a fresh reader attacks the minimal version; a cut only counts if it survives.
+- The dropped minority may be why the thing was complicated — e.g. the node-a "disabled chase" looks like dead code but is domain separation: the room only teaches because the threat is visibly absent.
+- Recorded known sacrifice: PLACE cut gives up geometry-as-teaching (Echo's shape grammar) — the layout is OBSERVE rendered spatially, not scenery.
+
+
 ## Auditor jurisdiction (settled 2026-12-30, node-a implementation)
 
 **The cone is jurisdiction, not hostility.** Inside the light the auditor reads the fox live; outside it nothing is watched -- including what the fox shouldn't do. The dark is where the fox is free, and freedom is where curiosity lives. This is the stealth premise, stated by the fiction itself.
